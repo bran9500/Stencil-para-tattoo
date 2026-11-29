@@ -3497,58 +3497,62 @@ function iaSeparar(){
   if(claveDe('gemini').length<15){aviso('Para separar en capas necesito tu clave de Gemini',3000);return;}
   const v=IAE.vers[IAE.sel],b=$('#iaSepB'),t0=Date.now();
   IAE.ocupado=true;b.disabled=true;const reloj=setInterval(()=>{b.textContent='🧩 Separando… '+Math.round((Date.now()-t0)/1000)+' s';},1000);
-  const fin=msg=>{clearInterval(reloj);IAE.ocupado=false;b.disabled=false;b.textContent='🧩 Separar en capas';if(msg)aviso(msg,4000);};
-  iaLienzo(v.url,1024,false).then(c=>{
-    const prompt=`Give the segmentation masks for the main elements of this tattoo design: the main figure, EACH snake, flower, animal or object separately, and large background elements. Up to 12 items.
-Output a JSON list where each entry contains the 2D bounding box in the key "box_2d" ([ymin,xmin,ymax,xmax], 0-1000), the segmentation mask in the key "mask", and a short Spanish label in the key "label" (e.g. "figura", "serpiente de arriba", "flor", "fondo").`;
-    const cuerpo={contents:[{role:'user',parts:[{text:prompt},{inline_data:{mime_type:'image/jpeg',data:c.toDataURL('image/jpeg',.9).split(',')[1]}}]}],
-      generationConfig:{temperature:.3,maxOutputTokens:16000,responseMimeType:'application/json',thinkingConfig:{thinkingBudget:0}}};
-    const ir=(i,conThink=true)=>{
-      const m=IA_SEG_MODELOS[i]||(i===IA_SEG_MODELOS.length?modeloDe('gemini'):'');
-      if(!m){fin('No pude separar las capas. Intenta otra vez en un momento.');return;}
-      const cu=JSON.parse(JSON.stringify(cuerpo));if(!conThink)delete cu.generationConfig.thinkingConfig;
-      httpIA(`${IA_BASE}/models/${m}:generateContent`,{'x-goog-api-key':claveDe('gemini')},cu,(cod,txt)=>{
-        let j=null;try{j=JSON.parse(txt);}catch(_){}
-        const t=((((j||{}).candidates||[])[0]||{}).content||{}).parts?.map(p=>p.text||'').join('')||'';
-        let L=null;try{L=JSON.parse(t.replace(/```(?:json)?/gi,'').trim());}catch(_){const mm=t.match(/\[[\s\S]*\]/);try{L=mm&&JSON.parse(mm[0]);}catch(__){}}
-        if(cod===200&&Array.isArray(L)&&L.length){iaArmarCapas(L,c.width,c.height,v).then(n=>fin(n?`Listo: ${n} capas en ${Math.round((Date.now()-t0)/1000)} s`:'Gemini no devolvió recortes válidos. Intenta otra vez.'));return;}
-        const msg=((j||{}).error||{}).message||'';logD('🧩 '+m+' → '+cod+' '+String(msg||t).slice(0,160));
-        if(cod===400&&conThink&&/thinking/i.test(msg)){ir(i,false);return;}
-        if(cod===429){fin('Gemini está ocupado (cupo gratis por minuto). Espera un momento y repite.');return;}
+  const fin=(msg,ms=4000)=>{clearInterval(reloj);IAE.ocupado=false;b.disabled=false;b.textContent='🧩 Separar en capas';if(msg)aviso(msg,ms);};
+  // Gemini solo devuelve el CONTORNO de cada elemento (lista de puntos): es texto corto y rápido.
+  const prompt=`Outline the main elements of this tattoo design so they can be cut out as separate layers: the main figure, EACH snake, flower, animal or object separately, and big background elements. Up to 10 items.
+Return ONLY JSON, no other text: {"items":[{"label":"<short Spanish label, e.g. figura, serpiente de arriba, flor>","polygon":[[y,x],[y,x],...]}]}
+"polygon" follows the outer edge of that element, clockwise, 20 to 50 points, integers from 0 to 1000 relative to the full image (y first).`;
+  iaLienzo(v.url,768,false).then(c=>{
+    const img=c.toDataURL('image/jpeg',.88);
+    let rapido='';try{rapido=localStorage.getItem('modeloPrompt')||'';}catch(_){}
+    const modelos=[...new Set([rapido,modeloDe('gemini'),'gemini-2.5-flash'].filter(Boolean))].slice(0,3);
+    let ultimoError='';
+    const ir=(i,sinPensar=true)=>{
+      const m=modelos[i];
+      if(!m){fin(ultimoError==='429'?'Gemini está ocupado (cupo gratis por minuto). Espera un minuto y vuelve a intentar.':ultimoError==='red'?'Sin conexión con Gemini o tardó demasiado.':'No pude separar las capas'+(ultimoError?': '+ultimoError:'')+'. Intenta otra vez.',6000);return;}
+      const cuerpo={model:m,max_tokens:8000,temperature:.2,messages:[{role:'user',content:[{type:'text',text:prompt},{type:'image_url',image_url:{url:img}}]}]};
+      if(sinPensar)cuerpo.reasoning_effort='none';
+      httpIA(PROV.gemini.base+'/chat/completions',{'Authorization':'Bearer '+claveDe('gemini')},cuerpo,(cod,txt)=>{
+        let t='';try{t=((JSON.parse(txt).choices||[])[0]||{}).message?.content||'';}catch(_){}
+        const j=zLeerJSON(t),L=j&&(j.items||j.parts||(Array.isArray(j)?j:null));
+        if(cod===200&&Array.isArray(L)&&L.length){
+          iaArmarCapasPoligono(L,v).then(n=>fin(n?`Listo: ${n} capas en ${Math.round((Date.now()-t0)/1000)} s`:'Gemini respondió pero sin contornos válidos. Intenta otra vez.',3000));return;}
+        logD('🧩 '+m+' → '+cod+' '+String(t||txt).slice(0,160));
+        if(sinPensar&&cod===400&&/reason|think/i.test(txt)){ir(i,false);return;}
+        ultimoError=cod===429?'429':cod===0?'red':cod===200?'respuesta incompleta':('error '+cod);
+        if(cod===429){ir(modelos.length);return;}
         ir(i+1);
       });
     };
     ir(0);
   });
 }
-function iaArmarCapas(L,w,h,v){
+function iaArmarCapasPoligono(L,v){
   return iaImg(v.url).then(src=>{
-    const W=src.naturalWidth,H=src.naturalHeight,k=W/w;
-    const tareas=L.map(o=>{
-      const b=(o.box_2d||o.box||[]).map(Number);let m=String(o.mask||'');
-      if(b.length!==4||!(b[2]>b[0]&&b[3]>b[1])||!m)return Promise.resolve(null);
-      if(!m.startsWith('data:'))m='data:image/png;base64,'+m;
-      return iaImg(m).then(mi=>{
-        const y0=b[0]/1000*H,x0=b[1]/1000*W,y1=b[2]/1000*H,x1=b[3]/1000*W;
-        const mc=document.createElement('canvas');mc.width=W;mc.height=H;const x=mc.getContext('2d');
-        x.drawImage(mi,x0,y0,x1-x0,y1-y0);
-        const id=x.getImageData(0,0,W,H),d=id.data;let n=0;
-        for(let i=0;i<d.length;i+=4){const on=d[i]>127;d[i]=d[i+1]=d[i+2]=255;d[i+3]=on?255:0;n+=on;}
-        if(n<W*H*.002)return null;
-        x.putImageData(id,0,0);
-        return {nombre:String(o.label||'capa').slice(0,40),mask:mc,caja:{x0,y0,x1,y1}};
-      }).catch(()=>null);
+    const W=src.naturalWidth,H=src.naturalHeight;
+    // lo que es dibujo (no papel blanco) para que el recorte no se lleve el fondo
+    const g=document.createElement('canvas');g.width=W;g.height=H;const gx=g.getContext('2d');gx.drawImage(src,0,0);
+    const gd=gx.getImageData(0,0,W,H).data,tinta=new Uint8Array(W*H);for(let i=0;i<W*H;i++)tinta[i]=(gd[i*4]+gd[i*4+1]+gd[i*4+2])/3<238?1:0;
+    const capas=[];
+    L.forEach(o=>{
+      const pts=(o.polygon||o.points||[]).map(p=>Array.isArray(p)?p.map(Number):[+p.y,+p.x]).filter(p=>p.length>=2&&isFinite(p[0])&&isFinite(p[1]));
+      if(pts.length<3)return;
+      const mc=document.createElement('canvas');mc.width=W;mc.height=H;const x=mc.getContext('2d');
+      x.fillStyle='#fff';x.beginPath();pts.forEach((p,i)=>{const X=p[1]/1000*W,Y=p[0]/1000*H;i?x.lineTo(X,Y):x.moveTo(X,Y);});x.closePath();x.fill();
+      const id=x.getImageData(0,0,W,H),d=id.data;let n=0,x0=W,y0=H,x1=0,y1=0;
+      const esFondo=/fondo|background/i.test(o.label||'');
+      for(let i=0;i<W*H;i++){if(!d[i*4+3])continue;if(!esFondo&&!tinta[i]){d[i*4+3]=0;continue;}n++;const px=i%W,py=(i/W)|0;if(px<x0)x0=px;if(px>x1)x1=px;if(py<y0)y0=py;if(py>y1)y1=py;}
+      if(n<W*H*.002)return;
+      x.putImageData(id,0,0);
+      capas.push({nombre:String(o.label||'capa').slice(0,40),mask:mc,caja:{x0,y0,x1,y1}});
     });
-    return Promise.all(tareas).then(cs=>{
-      IAE.capas=cs.filter(Boolean);IAE.capasDe=IAE.sel;
-      // capa "fondo": lo que no cubre ninguna otra
-      if(IAE.capas.length){
-        const f=document.createElement('canvas');f.width=W;f.height=H;const x=f.getContext('2d');
-        x.fillStyle='#fff';x.fillRect(0,0,W,H);x.globalCompositeOperation='destination-out';IAE.capas.forEach(c=>x.drawImage(c.mask,0,0));
-        if(!IAE.capas.some(c=>/fondo/i.test(c.nombre)))IAE.capas.push({nombre:'fondo (resto)',mask:f,caja:{x0:0,y0:0,x1:W,y1:H}});
-      }
-      iaPintarCapas();iaPintar();return IAE.capas.length;
-    });
+    IAE.capas=capas;IAE.capasDe=IAE.sel;
+    if(capas.length){
+      const f=document.createElement('canvas');f.width=W;f.height=H;const x=f.getContext('2d');
+      x.fillStyle='#fff';x.fillRect(0,0,W,H);x.globalCompositeOperation='destination-out';capas.forEach(c=>x.drawImage(c.mask,0,0));
+      if(!capas.some(c=>/fondo/i.test(c.nombre)))capas.push({nombre:'fondo (resto)',mask:f,caja:{x0:0,y0:0,x1:W,y1:H}});
+    }
+    iaPintarCapas();iaPintar();return capas.length;
   });
 }
 function iaRecorte(c,src){ // la capa recortada con fondo transparente
