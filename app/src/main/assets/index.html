@@ -161,6 +161,13 @@ body.inmersivo #bPantalla{opacity:.55}
 #menuT .hoja,#menuE .hoja{max-height:92vh;overflow-y:auto}#menuT input[type=number],#menuT select{width:100%;margin-top:4px;background:var(--bg);color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:8px;font:14px system-ui;box-sizing:border-box}
 #impZonas button{flex:1 1 30%}
 #mockCv,#sesCv{position:absolute;inset:0;touch-action:none}
+
+.rl{margin:0!important;display:flex;gap:6px;align-items:center}
+#mockFlujoP{position:absolute;right:12px;top:64px;width:360px;max-width:calc(100vw - 24px);max-height:calc(100vh - 150px);overflow-y:auto;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px;z-index:2}
+#mockFlujoP.hide{display:none}
+#mockFlujoP input,#mockFlujoP textarea{background:var(--bg);color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:8px;font:13px system-ui;box-sizing:border-box;width:100%}
+#mockFlujoP textarea{min-height:120px}
+#relCv{position:absolute;inset:0;touch-action:none}
 </style>
 </head>
 <body>
@@ -623,6 +630,7 @@ body.inmersivo #bPantalla{opacity:.55}
     <button class="big" data-op="todo">Las dos</button>
     <button class="big" id="bTamReal">📏 Tamaño real y formatos grandes<small>Dices cuántos cm mide (o la zona: espalda, brazo, pierna) y sale exacto; si no cabe, lo divide en hojas con marcas de unión</small></button>
     <button class="big" id="bSes">🗓 Dividir por sesiones<small>Pintas qué parte va en cada sesión y sacas el esténcil de cada una</small></button>
+    <button class="big" id="bRelieve">🔦 Relieve 3D y luz<small>Ve el diseño con volumen, mueve una luz con el dedo e inclínalo para decidir los contrastes</small></button>
     <button class="big" id="bMock">🧍 Probar sobre el cuerpo<small>El diseño encima de una foto del cliente para ver cómo encaja</small></button>
   </div>
 </div>
@@ -646,8 +654,29 @@ body.inmersivo #bPantalla{opacity:.55}
   <div class="iaTop"><b>🧍 Probar sobre el cuerpo</b><span class="nota" style="margin:0;flex:1">Un dedo mueve · dos dedos agrandan y giran</span><button id="mockCerrar">✕</button></div>
   <div class="pantCuerpo"><div class="iaLienzo"><canvas id="mockCv"></canvas></div></div>
   <div class="pantBarra"><button id="mockFoto">📷 Foto del cliente</button><span class="fila" id="mockModo"><button data-m="tatuaje" class="on">Como tatuaje</button><button data-m="estencil">Como esténcil</button></span>
+    <button id="mockCurvas">✏️ Curvas de flujo</button><button id="mockBorrarC">🧽 Borrar curvas</button><button id="mockFlujo">✨ Diseñar con flujo</button>
     <button id="mockEsp">⇋ Espejo</button><label class="nota" style="margin:0;display:flex;gap:6px;align-items:center">Opacidad<input type="range" id="mockOp" min="20" max="100" value="85"></label><button id="mockGuardar" class="on">💾 Guardar</button>
     <input type="file" id="mockArch" accept="image/*" class="hide"></div>
+  <div id="mockFlujoP" class="hide">
+    <div class="fila" style="align-items:center"><b style="flex:1">✨ Diseñar con flujo</b><button id="mockFlujoCerrar">✕</button></div>
+    <input id="mockIdea" placeholder="Opcional: qué agregar. Ej: columna griega rota abajo y humo hacia la rodilla">
+    <textarea id="mockPromptTxt"></textarea>
+    <div class="fila"><button id="mockGratis">📋 Gratis: guardar y copiar</button><button id="mockAbrirG">Abrir Gemini</button></div>
+    <button id="mockAuto" class="on">✨ Diseñar automático</button>
+    <div class="nota" style="margin:0">Usa los motores elegidos en ✨ Editar con IA (Gemini u OpenRouter). Toca una propuesta para guardarla.</div>
+    <div id="mockRes" style="display:flex;gap:8px;overflow-x:auto"></div>
+  </div>
+</div>
+<div id="relEd" class="hide pant">
+  <div class="iaTop"><b>🔦 Relieve 3D y luz</b><span class="nota" style="margin:0;flex:1">"Luz": arrastra el sol · "Girar": arrastra para inclinar la pieza</span><button id="relCerrar">✕</button></div>
+  <div class="pantCuerpo"><div class="iaLienzo"><canvas id="relCv"></canvas></div></div>
+  <div class="pantBarra"><span class="fila" id="relModo"><button data-m="luz" class="on">☀ Luz</button><button data-m="girar">🔄 Girar</button></span><button id="relCentro">⟲ De frente</button>
+    <label class="nota rl">Relieve<input type="range" id="relFuerza" min="1" max="16" value="6"></label>
+    <label class="nota rl">Altura de la luz<input type="range" id="relAltLuz" min="15" max="200" value="70"></label>
+    <label class="nota rl">Brillo<input type="range" id="relBrillo" min="0" max="100" value="35"></label>
+    <label class="nota rl">Luz de contorno<input type="range" id="relRim" min="0" max="100" value="0"></label>
+    <label class="nota rl"><input type="checkbox" id="relInv"> Invertir relieve</label>
+    <button id="relGuardar" class="on">💾 Guardar</button></div>
 </div>
 <div id="sesEd" class="hide pant">
   <div class="iaTop"><b>🗓 Dividir por sesiones</b><span class="nota" style="margin:0;flex:1">Elige la sesión y pinta encima de lo que harás en ella</span><button id="sesCerrar">✕</button></div>
@@ -3973,6 +4002,154 @@ $('#bTamReal').onclick=()=>{$('#menuE').classList.add('hide');impAbrir();};
 $('#bMock').onclick=()=>{$('#menuE').classList.add('hide');mockAbrir();};
 $('#bSes').onclick=()=>{$('#menuE').classList.add('hide');sesAbrir();};
 {const atras=window.onNativeBack;window.onNativeBack=()=>{for(const id of ['#mockEd','#sesEd','#menuT'])if(!$(id).classList.contains('hide')){$(id).classList.add('hide');return true;}return atras();};}
+
+/* ---------- 🔦 Relieve 3D y luz: volumen a partir de las sombras del diseño y una luz que mueves con el dedo ---------- */
+// Lo claro sube y lo oscuro baja (como una estatua iluminada). Se calcula la inclinación de cada punto
+// y se ilumina con la luz donde la pongas. "Girar" inclina la pieza para verla en relieve.
+const REL={w:0,h:0,alt:null,gris:null,nx:null,ny:null,lx:-.5,ly:-.6,lz:.7,fuerza:6,brillo:.35,amb:.28,inv:false,rx:0,ry:0,modo:'luz',contorno:0,img:null};
+function relAbrir(){
+  if(!S.gris)return;
+  const M=900,k=Math.min(1,M/Math.max(S.W,S.H)),w=Math.round(S.W*k),h=Math.round(S.H*k);
+  const t=lienzoTemp('relSrc',S.W,S.H),tx=t.getContext('2d'),im=tx.createImageData(S.W,S.H),d=im.data;
+  for(let i=0,j=0;i<S.gris.length;i++,j+=4){d[j]=d[j+1]=d[j+2]=S.gris[i];d[j+3]=255;}tx.putImageData(im,0,0);
+  const c=document.createElement('canvas');c.width=w;c.height=h;const cx=c.getContext('2d');cx.drawImage(t,0,0,w,h);
+  const px=cx.getImageData(0,0,w,h).data,g=new Float32Array(w*h);for(let i=0;i<w*h;i++)g[i]=px[i*4]/255;
+  Object.assign(REL,{w,h,gris:g});relAltura();
+  $('#relEd').classList.remove('hide');relPintar();
+}
+function relAltura(){ // altura suavizada a dos escalas: forma general + detalle
+  const {w,h,gris}=REL,a=new Float32Array(w*h);
+  const suave=(src,r)=>{const tmp=new Float32Array(w*h),out=new Float32Array(w*h);
+    for(let y=0;y<h;y++){let s=0;for(let x=-r;x<=r;x++)s+=src[y*w+Math.min(w-1,Math.max(0,x))];for(let x=0;x<w;x++){tmp[y*w+x]=s/(2*r+1);s+=src[y*w+Math.min(w-1,x+r+1)]-src[y*w+Math.max(0,x-r)];}}
+    for(let x=0;x<w;x++){let s=0;for(let y=-r;y<=r;y++)s+=tmp[Math.min(h-1,Math.max(0,y))*w+x];for(let y=0;y<h;y++){out[y*w+x]=s/(2*r+1);s+=tmp[Math.min(h-1,y+r+1)*w+x]-tmp[Math.max(0,y-r)*w+x];}}
+    return out;};
+  const g=REL.inv?gris.map(v=>1-v):gris,big=suave(g,Math.round(Math.max(w,h)/40)),fine=suave(g,1);
+  for(let i=0;i<w*h;i++)a[i]=big[i]*.65+fine[i]*.35;
+  const nx=new Float32Array(w*h),ny=new Float32Array(w*h);
+  for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const i=y*w+x;
+    nx[i]=(a[i-w+1]+2*a[i+1]+a[i+w+1]-a[i-w-1]-2*a[i-1]-a[i+w-1]);
+    ny[i]=(a[i+w-1]+2*a[i+w]+a[i+w+1]-a[i-w-1]-2*a[i-w]-a[i-w+1]);}
+  Object.assign(REL,{alt:a,nx,ny});
+}
+function relRender(destW,destH){
+  const {w,h,alt,nx,ny,gris,fuerza,brillo,amb}=REL,out=new ImageData(w,h),d=out.data;
+  let L=[REL.lx,REL.ly,REL.lz];const ln=Math.hypot(...L);L=L.map(v=>v/ln);
+  const H=[L[0],L[1],L[2]+1],hn=Math.hypot(...H);H[0]/=hn;H[1]/=hn;H[2]/=hn;
+  const par=Math.max(w,h)*.06,sx=Math.sin(REL.ry)*par,sy=Math.sin(REL.rx)*par; // inclinación: lo alto se desplaza más
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    let i=y*w+x;
+    if(sx||sy){const hh=alt[i]-.5,xx=Math.round(x-sx*hh),yy=Math.round(y-sy*hh);if(xx<0||yy<0||xx>=w||yy>=h){d[i*4+3]=255;continue;}i=yy*w+xx;}
+    let X=-nx[i]*fuerza,Y=-ny[i]*fuerza,Z=1;const n=Math.hypot(X,Y,Z);X/=n;Y/=n;Z/=n;
+    const dif=Math.max(0,X*L[0]+Y*L[1]+Z*L[2]),esp=Math.pow(Math.max(0,X*H[0]+Y*H[1]+Z*H[2]),24)*brillo;
+    const rim=REL.contorno?Math.pow(1-Z,2)*REL.contorno*Math.max(0,-(X*L[0]+Y*L[1])):0;
+    const base=.25+.75*gris[i];let v=(base*(amb+dif*(1-amb))+esp+rim)*255;v=v<0?0:v>255?255:v;
+    const o=(y*w+x)*4;d[o]=d[o+1]=d[o+2]=v;d[o+3]=255;}
+  return out;
+}
+function relPintar(){
+  const cv=$('#relCv'),box=cv.parentElement,dpr=devicePixelRatio||1,W=box.clientWidth,H=box.clientHeight;
+  if(cv.width!==Math.round(W*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);cv.style.width=W+'px';cv.style.height=H+'px';}
+  const x=cv.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);x.fillStyle='#0b0b0c';x.fillRect(0,0,W,H);
+  const t=lienzoTemp('relOut',REL.w,REL.h);t.getContext('2d').putImageData(relRender(),0,0);
+  const s=Math.min(W/REL.w,H/REL.h)*.96,ox=(W-REL.w*s)/2,oy=(H-REL.h*s)/2;REL.g={s,ox,oy};
+  x.drawImage(t,ox,oy,REL.w*s,REL.h*s);
+  if(REL.modo==='luz'){ // indicador de la luz
+    const lx=ox+REL.w*s*(.5+REL.lx*.5),ly=oy+REL.h*s*(.5+REL.ly*.5);
+    x.fillStyle='#ffd54f';x.strokeStyle='#0008';x.lineWidth=2;x.beginPath();x.arc(lx,ly,11,0,7);x.fill();x.stroke();
+    x.fillStyle='#111';x.font='bold 13px system-ui';x.textAlign='center';x.textBaseline='middle';x.fillText('☀',lx,ly);}
+}
+let relRaf=0;const relPedir=()=>{if(!relRaf)relRaf=requestAnimationFrame(()=>{relRaf=0;relPintar();});};
+{const cv=$('#relCv');let ini=null;
+  cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ini={x:e.clientX,y:e.clientY,rx:REL.rx,ry:REL.ry};mover(e);});
+  const mover=e=>{if(!ini||!REL.g)return;const r=cv.getBoundingClientRect(),g=REL.g;
+    if(REL.modo==='luz'){REL.lx=Math.max(-1.6,Math.min(1.6,((e.clientX-r.left-g.ox)/(REL.w*g.s)-.5)*2));REL.ly=Math.max(-1.6,Math.min(1.6,((e.clientY-r.top-g.oy)/(REL.h*g.s)-.5)*2));}
+    else{REL.ry=Math.max(-.9,Math.min(.9,ini.ry+(e.clientX-ini.x)/300));REL.rx=Math.max(-.9,Math.min(.9,ini.rx+(e.clientY-ini.y)/300));}
+    relPedir();};
+  cv.addEventListener('pointermove',mover);
+  const fin=()=>{ini=null;};cv.addEventListener('pointerup',fin);cv.addEventListener('pointercancel',fin);
+  new ResizeObserver(()=>{if(!$('#relEd').classList.contains('hide'))relPedir();}).observe(cv.parentElement);}
+$$('#relModo button').forEach(b=>b.onclick=()=>{REL.modo=b.dataset.m;$$('#relModo button').forEach(x=>x.classList.toggle('on',x===b));relPedir();});
+$('#relFuerza').oninput=e=>{REL.fuerza=+e.target.value;relPedir();};
+$('#relAltLuz').oninput=e=>{REL.lz=+e.target.value/100;relPedir();};
+$('#relBrillo').oninput=e=>{REL.brillo=+e.target.value/100;relPedir();};
+$('#relRim').oninput=e=>{REL.contorno=+e.target.value/100;relPedir();};
+$('#relInv').onchange=e=>{REL.inv=e.target.checked;relAltura();relPedir();};
+$('#relCentro').onclick=()=>{REL.rx=REL.ry=0;relPedir();};
+$('#relGuardar').onclick=()=>{const t=document.createElement('canvas');t.width=REL.w;t.height=REL.h;t.getContext('2d').putImageData(relRender(),0,0);
+  guardar(`${(S.nombre||'diseño').replace(/[^\w-]+/g,'_')}_relieve_luz.png`,t);aviso('Guardada en Galería › Capas',2000);};
+$('#relCerrar').onclick=()=>$('#relEd').classList.add('hide');
+$('#bRelieve').onclick=()=>{$('#menuE').classList.add('hide');relAbrir();};
+
+/* ---------- ✏️ Diseñar con flujo: curvas de movimiento sobre el cuerpo y la IA arma el diseño siguiéndolas ---------- */
+MOCK.curvas=[];MOCK.dibujando=false;
+function mockPintarCurvas(x,k,ox,oy,ancho){
+  x.save();x.strokeStyle='#ff2e88';x.lineWidth=ancho||5;x.lineCap='round';x.lineJoin='round';
+  MOCK.curvas.forEach(c=>{x.beginPath();c.forEach((p,i)=>{const X=ox+p[0]*k,Y=oy+p[1]*k;i?x.lineTo(X,Y):x.moveTo(X,Y);});x.stroke();
+    const a=c[c.length-2]||c[0],b=c[c.length-1];if(a&&b){const ang=Math.atan2(b[1]-a[1],b[0]-a[0]),X=ox+b[0]*k,Y=oy+b[1]*k,L=(ancho||5)*3.2; // flecha al final
+      x.beginPath();x.moveTo(X,Y);x.lineTo(X-L*Math.cos(ang-.5),Y-L*Math.sin(ang-.5));x.moveTo(X,Y);x.lineTo(X-L*Math.cos(ang+.5),Y-L*Math.sin(ang+.5));x.stroke();}});
+  x.restore();
+}
+{const viejo=mockPintar;mockPintar=function(){viejo();if(!MOCK.g||!MOCK.curvas.length)return;const x=$('#mockCv').getContext('2d');mockPintarCurvas(x,MOCK.g.k,MOCK.g.fx,MOCK.g.fy,4);};}
+{const cv=$('#mockCv');let cur=null;
+  // con "Curvas" activo, un dedo dibuja en vez de mover el diseño
+  cv.addEventListener('pointerdown',e=>{if(!MOCK.dibujando||!MOCK.g)return;e.stopImmediatePropagation();cv.setPointerCapture(e.pointerId);const r=cv.getBoundingClientRect();
+    cur=[[(e.clientX-r.left-MOCK.g.fx)/MOCK.g.k,(e.clientY-r.top-MOCK.g.fy)/MOCK.g.k]];MOCK.curvas.push(cur);},true);
+  cv.addEventListener('pointermove',e=>{if(!cur)return;e.stopImmediatePropagation();const r=cv.getBoundingClientRect();cur.push([(e.clientX-r.left-MOCK.g.fx)/MOCK.g.k,(e.clientY-r.top-MOCK.g.fy)/MOCK.g.k]);mockPintar();},true);
+  const fin=e=>{if(!cur)return;e.stopImmediatePropagation();if(cur.length<3)MOCK.curvas.pop();cur=null;mockPintar();};
+  cv.addEventListener('pointerup',fin,true);cv.addEventListener('pointercancel',fin,true);}
+$('#mockCurvas').onclick=()=>{MOCK.dibujando=!MOCK.dibujando;$('#mockCurvas').classList.toggle('on',MOCK.dibujando);
+  aviso(MOCK.dibujando?'Dibuja curvas siguiendo el músculo (como una S). Toca otra vez para volver a mover el diseño.':'Ahora mueves el diseño',3000);};
+$('#mockBorrarC').onclick=()=>{MOCK.curvas=[];mockPintar();};
+function mockImagenes(){ // 1) foto del cliente con el diseño colocado  2) la misma con las curvas de flujo
+  const f=MOCK.foto,W=f.naturalWidth,H=f.naturalHeight,k=Math.min(1,1536/Math.max(W,H));
+  const a=document.createElement('canvas');a.width=Math.round(W*k);a.height=Math.round(H*k);const x=a.getContext('2d');x.scale(k,k);x.drawImage(f,0,0);
+  x.globalAlpha=MOCK.op;x.globalCompositeOperation=MOCK.modo==='tatuaje'?'multiply':'source-over';x.translate(MOCK.x,MOCK.y);x.rotate(MOCK.r);
+  x.drawImage(MOCK.dis,-S.W*MOCK.s/2,-S.H*MOCK.s/2,S.W*MOCK.s,S.H*MOCK.s);
+  const b=document.createElement('canvas');b.width=a.width;b.height=a.height;const y=b.getContext('2d');y.drawImage(a,0,0);mockPintarCurvas(y,k,0,0,Math.max(4,a.width/180));
+  return [a,b];
+}
+function mockPromptFlujo(){
+  const idea=($('#mockIdea').value||'').trim();
+  return `Image 1 is a photo of the client's body with my current tattoo design placed on it. Image 2 is the same photo with pink arrows I drew: they are the FLOW LINES that follow the muscles.
+Redesign and extend the tattoo so the whole composition follows those flow lines and fits this body part naturally, like a professional large-scale tattoo:
+- Keep the main subject of my design recognizable (same face/figure, same style).
+- Add or rearrange secondary elements along the pink flow lines${idea?` (the artist wants: ${idea})`:''}.
+- Leave some skin breathing, use a clear focal point with the highest contrast, and fade the edges softly with stippling.
+- Black and grey realistic tattoo style. Show the result ON the same body photo, same camera angle and lighting.
+- Do NOT draw the pink lines or arrows in the result. No text, no watermark.`;
+}
+$('#mockFlujo').onclick=()=>{
+  if(!MOCK.foto){aviso('Primero carga la foto del cliente',2000);return;}
+  if(!MOCK.curvas.length){aviso('Primero dibuja las curvas de flujo (botón ✏️ Curvas)',2500);return;}
+  const [a,b]=mockImagenes(),prompt=mockPromptFlujo();
+  $('#mockFlujoP').classList.remove('hide');$('#mockPromptTxt').value=prompt;
+  MOCK.ultimas=[a,b];
+};
+$('#mockGratis').onclick=()=>{const [a,b]=MOCK.ultimas||mockImagenes(),n=(S.nombre||'diseño').replace(/[^\w-]+/g,'_');
+  guardar(n+'_flujo_1_cuerpo.png',a);guardar(n+'_flujo_2_curvas.png',b);iaCopiar($('#mockPromptTxt').value);
+  aviso('Guardé las 2 imágenes y copié el prompt. Adjúntalas en Gemini en ese orden y pega el prompt.',5000);};
+$('#mockAbrirG').onclick=()=>{const u='https://gemini.google.com/app';if(window.Android&&Android.abrir)Android.abrir(u);else window.open(u,'_blank');};
+$('#mockAuto').onclick=()=>{
+  const [a,b]=MOCK.ultimas||mockImagenes(),prompt=$('#mockPromptTxt').value,btn=$('#mockAuto'),t0=Date.now();
+  const motores=[];if(MOT.usar.gemini)motores.push(['Gemini',()=>motGemini(prompt,a,b)]);(MOT.or||[]).forEach(m=>motores.push([m.split('/').pop(),()=>motOR(m,prompt,a,b)]));
+  if(!motores.length){aviso('Activa Gemini u OpenRouter en los motores de ✨ Editar con IA (Cloudflare no sirve para esto)',3500);return;}
+  btn.disabled=true;const reloj=setInterval(()=>{btn.textContent='✨ Diseñando… '+Math.round((Date.now()-t0)/1000)+' s';},1000);
+  Promise.all(motores.map(([n,f])=>f().then(url=>({n,url}),e=>({n,e:String(e)})))).then(rs=>{
+    clearInterval(reloj);btn.disabled=false;btn.textContent='✨ Diseñar automático';
+    const ok=rs.filter(r=>r.url),mal=rs.filter(r=>r.e);
+    ok.forEach(r=>{iaImg(r.url).then(im=>{MOCK.resultados=MOCK.resultados||[];MOCK.resultados.push({n:r.n,im});mockResultados();});});
+    aviso((ok.length?`Listo: ${ok.length} propuesta${ok.length>1?'s':''}. `:'')+mal.map(r=>r.e).join(' · '),mal.length?6000:2500);
+  });
+};
+function mockResultados(){
+  const box=$('#mockRes');box.innerHTML='';
+  (MOCK.resultados||[]).forEach((r,i)=>{const b=document.createElement('button');b.className='iaV';const im=document.createElement('img');im.src=r.im.src;const t=document.createElement('span');t.textContent=r.n;b.append(im,t);
+    b.onclick=()=>{const c=document.createElement('canvas');c.width=r.im.naturalWidth;c.height=r.im.naturalHeight;c.getContext('2d').drawImage(r.im,0,0);
+      guardar(`${(S.nombre||'diseño').replace(/[^\w-]+/g,'_')}_propuesta_${i+1}.png`,c);aviso('Propuesta guardada en Galería › Capas. Ábrela en Procreate para redibujarla.',3500);};
+    box.appendChild(b);});
+}
+$('#mockFlujoCerrar').onclick=()=>$('#mockFlujoP').classList.add('hide');
+{const atras=window.onNativeBack;window.onNativeBack=()=>{if(!$('#relEd').classList.contains('hide')){$('#relEd').classList.add('hide');return true;}return atras();};}
 </script>
 </body>
 </html>
