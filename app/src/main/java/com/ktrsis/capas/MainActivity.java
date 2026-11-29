@@ -361,7 +361,7 @@ public class MainActivity extends Activity {
                 HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
                 boolean get = cuerpo == null || cuerpo.isEmpty();
                 c.setRequestMethod(get ? "GET" : "POST");
-                c.setConnectTimeout(15000); c.setReadTimeout(45000); c.setDoOutput(!get);
+                c.setConnectTimeout(15000); c.setReadTimeout(url.contains(":generateContent") ? 150000 : 45000); c.setDoOutput(!get);
                 c.setRequestProperty("content-type", "application/json");
                 JSONObject h = new JSONObject(encabezados == null || encabezados.isEmpty() ? "{}" : encabezados);
                 java.util.Iterator<String> it = h.keys();

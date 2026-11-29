@@ -126,6 +126,23 @@ body.inmersivo #bPantalla{opacity:.55}
 #menuG .ht,#menuE .ht,#menuP .ht,#menuV .ht,#menuL .ht,#menuD .ht{font-weight:600;margin-bottom:2px}
 #menuG button,#menuE button{text-align:left;font-weight:600}
 #menuG small,#menuE small{display:block;font-weight:400;color:var(--mut);font-size:13px;margin-top:2px}
+
+#iaEd{position:fixed;inset:0;background:var(--bg);z-index:30;display:flex;flex-direction:column}
+.iaTop{display:flex;gap:12px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line)}
+.iaCuerpo{flex:1;display:flex;min-height:0}
+.iaLienzo{flex:1;position:relative;min-width:0;min-height:0;touch-action:none}
+#iaCv{position:absolute;inset:0;touch-action:none}
+.iaLado{width:360px;max-width:42vw;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:9px;border-left:1px solid var(--line);background:var(--panel)}
+.iaLado .fila{display:flex;gap:6px}.iaLado .fila button{flex:1}
+.iaLado textarea{width:100%;min-height:70px;background:var(--bg);color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:8px;font:13px/1.4 system-ui,sans-serif;resize:vertical;box-sizing:border-box}
+#iaPromptTxt{min-height:120px}
+.iaZ{display:flex;gap:6px;align-items:center;margin-bottom:6px}
+.iaZ input{flex:1;min-width:0;background:var(--bg);color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:8px;font:13px system-ui}
+.iaN{width:24px;height:24px;border-radius:50%;color:#fff;font:bold 13px system-ui;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+#iaVers{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
+.iaV{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px;font-size:11px}
+.iaV img{width:64px;height:64px;object-fit:cover;border-radius:6px;background:#fff}
+@media (orientation:portrait){.iaCuerpo{flex-direction:column}.iaLado{width:auto;max-width:none;max-height:46vh;border-left:0;border-top:1px solid var(--line)}}
 </style>
 </head>
 <body>
@@ -144,6 +161,7 @@ body.inmersivo #bPantalla{opacity:.55}
   <div id="top">
     <button id="bVolver">‹ Inicio</button>
     <div class="t" id="titulo">Capas</div>
+    <button id="bIA" title="Editar con IA">✨</button>
     <button id="bEspejoTop" title="Poner en espejo">⇋</button>
     <button id="bProy" title="Guardar proyecto">💾</button>
     <button id="bMic" title="Comandos de voz">🎤</button>
@@ -405,6 +423,7 @@ body.inmersivo #bPantalla{opacity:.55}
       <p><b>Siguiente</b> · siguiente · la que sigue · próxima · adelante · avanza · otra · dale</p>
       <p><b>Anterior</b> · anterior · atrás · devuélvete · regresa · vuelve · la de antes · retrocede</p>
       <h4>Zoom</h4>
+      <p><b>Zoom a una parte</b> · zoom en el rostro · acércate a la serpiente de arriba · enfoca la flor junto a la cara <span>(Gemini reconoce el dibujo)</span></p>
       <p><b>Área 1-9</b> · área 5 · zona 9 · cuadro 4 · parte 2 · haz zoom en el área 7 · zoom al 3 <span>(1-2-3 arriba, 4-5-6 medio, 7-8-9 abajo)</span></p>
       <p><b>Acercar</b> · más · más zoom · aumenta · auméntalo · acércalo · acércate · agranda · amplía · haz zoom · súbele el zoom · más cerca</p>
       <p><b>Alejar</b> · menos · menos zoom · aléjate · aléjalo · aléjate del área · reduce · achica · bájale el zoom · más lejos</p>
@@ -519,6 +538,34 @@ body.inmersivo #bPantalla{opacity:.55}
   </div>
 </div>
 
+
+<div id="iaEd" class="hide">
+  <div class="iaTop"><b>✨ Editar con IA</b><span class="nota" style="margin:0;flex:1">Marca una zona y escribe qué quieres ahí</span><button id="iaCerrar">✕</button></div>
+  <div class="iaCuerpo">
+    <div class="iaLienzo"><canvas id="iaCv"></canvas></div>
+    <div class="iaLado">
+      <div class="fila"><button id="iaRect" class="on">▭ Rectángulo</button><button id="iaBrocha">🖌 Pincel</button><button id="iaBorrar">🗑 Borrar zonas</button></div>
+      <div class="fila" id="iaFilaPincel" style="display:none"><span class="nota" style="margin:0">Grosor</span><input type="range" id="iaTam" min="10" max="120" value="40" style="flex:1"></div>
+      <div id="iaZonas"></div>
+      <textarea id="iaGeneral" placeholder="Cambio para toda la imagen (opcional). Ej: más realista, con luz de contorno de un lado"></textarea>
+      <label class="nota" style="margin:0;display:flex;gap:8px;align-items:center"><input type="checkbox" id="iaBN" checked> Mantener en negro y gris</label>
+      <button id="iaAuto" class="on">✨ Editar con Gemini</button>
+      <div class="nota" id="iaGasto" style="margin:0"></div>
+      <button id="iaGratisB">📋 Gratis: preparar para pegar en Gemini</button>
+      <div id="iaManual" class="hide">
+        <div class="nota" id="iaPasos" style="margin:0"></div>
+        <textarea id="iaPromptTxt" readonly></textarea>
+        <div class="fila"><button id="iaCopiarP">Copiar prompt</button><button id="iaAbrirG">Abrir Gemini</button></div>
+      </div>
+      <button id="iaImportB">📥 Importar resultado</button>
+      <input type="file" id="iaArch" accept="image/*" class="hide">
+      <div class="nota" style="margin:4px 0 0">Versiones</div>
+      <div id="iaVers"></div>
+      <div class="fila"><button id="iaComp">⇆ Comparar</button><button id="iaGuardar">💾 Guardar imagen</button></div>
+      <button id="iaUsar">✔ Usar esta versión en el esténcil</button>
+    </div>
+  </div>
+</div>
 <div id="menuP" class="hide">
   <div class="hoja">
     <div class="ht">Prompt para Gemini</div>
@@ -904,9 +951,16 @@ function cuadricula(on,segundos=0){
   function estado(){const p=[...pts.values()],n=p.length;if(!n)return{n:0,cx:0,cy:0,d:0,ang:0};
     const cx=p.reduce((s,q)=>s+q.x,0)/n,cy=p.reduce((s,q)=>s+q.y,0)/n;
     return{n,cx,cy,d:n>1?Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y):0,ang:n>1?Math.atan2(p[1].y-p[0].y,p[1].x-p[0].x):0};}
-  let ultTam='';
+  let ultTam='',ultR=null;
+  // Si el área de la imagen cambia de tamaño (por ejemplo al pasar a Esténcil aparece una fila más en el panel),
+  // conserva el zoom y deja en el centro la misma zona. Solo reencuadra si la imagen estaba completa (sin zoom).
   new ResizeObserver(()=>{const r=L.getBoundingClientRect(),t=r.width+'x'+r.height;
-    if(S.W&&t!==ultTam&&r.height>0){ultTam=t;ajustarVista();}}).observe(L);
+    if(!(S.W&&t!==ultTam&&r.height>0))return;
+    const prev=ultR;ultTam=t;ultR={w:r.width,h:r.height};
+    if(!prev){ajustarVista();return;}
+    const pad=10,sFit=Math.min((prev.w-pad*2)/S.W,(prev.h-pad*2)/S.H);
+    if(Math.abs(V.s-sFit)/sFit<.03){ajustarVista();return;}
+    cancelAnimationFrame(animV);V.x+=(r.width-prev.w)/2;V.y+=(r.height-prev.h)/2;aplicarVista();}).observe(L);
 })();
 
 
@@ -1957,6 +2011,7 @@ function paraDecir(r){
   if((m=r.match(/^Sin (.*)$/))){const l=listaPal(m[1]);return elegir(V([`Listo, quité la ${l}.`,`Fuera la ${l}.`,`Hecho, la ${l} ya no se ve.`],[`Oculté la ${l}, como pediste.`,`Listo, retiré la ${l} de la vista.`],[`Capa ${l} oculta.`]));}
   if(/^Todas las capas/.test(r))return elegir(V(['Ahí está todo completo.','Listo, todas prendidas.','Todo a la vista, parce.'],['Perfecto, ya tienes todas las capas a la vista.','Listo, el diseño completo está visible.'],['Todas las capas visibles.']));
   if(/^Ninguna capa/.test(r))return elegir(V(['Listo, apagué todo.','Pantalla limpia.','Todo apagado.'],['Listo, oculté todas las capas.','Hecho, la vista quedó en blanco.'],['Ninguna capa visible.']));
+  if((m=r.match(/^Buscando: (.+)/)))return elegir([`Busco ${m[1]}.`,`Dame un segundo, busco ${m[1]}.`,`Ya te llevo a ${m[1]}.`]);
   if((m=r.match(/^Zoom área (\d)/)))return elegir(V([`Ahí te acerqué al área ${nPal(m[1])}.`,`Listo, área ${nPal(m[1])}.`,`Zoom al ${nPal(m[1])}, dale.`],[`Perfecto, te acerqué al área ${nPal(m[1])}.`,`Listo, ya estamos en detalle sobre el área ${nPal(m[1])}.`],[`Zoom al área ${nPal(m[1])}.`]));
   if(/zoom/i.test(r)&&/Más|más/.test(r)){const lado=(r.match(/hacia (.*)$/)||[])[1];return elegir(V([`Ahí te acerco${lado?' hacia la '+lado:''}.`,'Más cerquita.','Listo, acerqué.'],[`Te acerqué un poco más${lado?' hacia la '+lado:''}.`,'Perfecto, ya ves más de cerca.'],['Acercando.']));}
   if(/zoom/i.test(r)&&/Menos|menos/.test(r))return elegir(V(['Ahí te alejo un poco.','Listo, más lejos.','Alejé.'],['Te alejé un poco para que veas más.','Perfecto, ya tienes una vista más amplia.'],['Alejando.']));
@@ -2167,6 +2222,11 @@ function ejecutarVozBase(t,hechos){
   {const m=t.match(/ (?:area|areas|zona|cuadro|cuadrante|recuadro|parte|sector|seccion|bloque|zoom(?: en| a| al| hacia)?(?: el| la)?)(?: area| zona| parte)? (?:numero )?(\d|uno|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve) /);
    const N2={...NUM,siete:7,ocho:8,nueve:9};
    if(m){const n=/^\d$/.test(m[1])?+m[1]:N2[m[1]];if(n>=1&&n<=9){zoomArea(n);return 'Zoom área '+n;}}}
+  // --- zoom a una parte que nombras: "zoom en el rostro", "acércate a la serpiente de arriba", "enfoca la flor" ---
+  {const m=t.match(/ (?:haz(?:me|le)? )?(?:zoom|acercate|acercame|acerca|acercale|enfoca|enfocate|enfocame|muestrame|llevame|ve|vete) (?:en|a|al|hacia|sobre|donde esta|donde estan)? ?(?:el|la|los|las|lo|esa|ese|esta|este)? ?(.+)$/);
+   if(m){let o=m[1].replace(/ (por favor|porfa|porfavor|viernes|gracias|ya|ahora|ahi|rapido)\b/g,' ').replace(/\s+/g,' ').trim();
+     const NO=/^(mas|menos|un poco|mucho|derecha|izquierda|arriba|abajo|centro|medio|todo|toda|completa|completo|imagen|diseno|dibujo|capa|capas|estencil|area|zona|cuadro|lineas|gemini|inicio|atras|adelante|siguiente|anterior|pestana|vista|modo|herramienta|fondo|tonos|real|gris|guia|original|foto|ajustes|menu|lista|ayuda)\b/;
+     if(o.length>2&&!NO.test(o)&&!/\d/.test(o)){zoomObjeto(o);return 'Buscando: '+o;}}}
   if(has('cuadricula','cuadriculas','cuadros','numeros','las areas','las zonas','areas','zonas','divisiones','division','dividida','como esta dividida','como se divide','cuadrantes')){
     const on=!(has('no','sin')||pre('quit','ocult','apag','borr','escond'));
     const fija=has('fija','fijas','dejala','dejalas','dejalo','quieta','quietas','siempre','deja las','deja la','deja los')&&!has('dejame ver','deja ver');
@@ -2313,7 +2373,7 @@ Responde SIEMPRE solo con un objeto JSON, sin nada más: {"acciones":[...],"resp
 
 "acciones" es una lista en orden. Cada acción es exactamente uno de estos textos (cambia los números):
 "capa N" (muestra de la 1 hasta la N) · "solo capa A B" (solo esas) · "si capa A B" (prenderlas) · "no capa A B" (apagarlas) · "todas" · "ninguna" · "siguiente" · "anterior"
-"area N" (zoom a un área 1-9) · "aumenta" · "aumenta un poco" · "aumenta mucho" · "aumenta derecha" · "aumenta izquierda" · "aumenta arriba" · "aumenta abajo" · "alejate" · "alejate un poco" · "alejate mucho"
+"zoom a X" (acerca a una parte del dibujo que el usuario nombra con palabras, ej. "zoom a el rostro", "zoom a la serpiente de arriba", "zoom a la flor junto a la cara"; úsalo en vez de "area N" cuando nombre una parte) · "area N" (zoom a un área 1-9) · "aumenta" · "aumenta un poco" · "aumenta mucho" · "aumenta derecha" · "aumenta izquierda" · "aumenta arriba" · "aumenta abajo" · "alejate" · "alejate un poco" · "alejate mucho"
 "derecha" · "izquierda" · "arriba" · "abajo" (mover la vista) · "completa" (ver todo) · "cuadricula" (muestra las 9 áreas unos segundos) · "deja la cuadricula" (áreas fijas) · "no cuadricula"
 "vista real" · "vista gris" · "vista guia" · "vista original" · "lineas" (vista esténcil)
 "fantasma si" · "fantasma no" · "contorno si" · "contorno no" · "ver capas" · "ver estencil" (ir a la pestaña Esténcil) · "vista estencil" (en Ver capas, ver el diseño como esténcil) · "deshacer" · "pantalla completa" · "muestra los botones"
@@ -2902,6 +2962,316 @@ pintarListaProy();
 // al abrir la app, retoma el último proyecto donde lo dejaste
 setTimeout(()=>{let u='';try{u=localStorage.getItem('proyUltimo')||'';}catch(_){}
   if(u&&!S.gris&&proyListar().some(m=>m.id===u))abrirProyecto(u);},300);
+
+
+/* ---------- zoom a una parte del dibujo que nombras (Gemini mira la imagen y devuelve dónde está) ---------- */
+const ZOBJ={cache:{},clave:''};
+function zoomCaja(b){ // b = [ymin,xmin,ymax,xmax] de 0 a 1000
+  const r=$('#lienzo').getBoundingClientRect();
+  let y0=b[0]/1000*S.H,x0=b[1]/1000*S.W,y1=b[2]/1000*S.H,x1=b[3]/1000*S.W;
+  const pw=(x1-x0)*.15,ph=(y1-y0)*.15;x0-=pw;x1+=pw;y0-=ph;y1+=ph;
+  const bw=Math.max(x1-x0,S.W*.06),bh=Math.max(y1-y0,S.H*.06),cx=(x0+x1)/2,cy=(y0+y1)/2;
+  const ns=Math.max(.2,Math.min(30,Math.min(r.width/bw,r.height/bh)*.92));
+  animarVista(r.width/2-cx*ns,r.height/2-cy*ns,ns);
+}
+function zoomObjeto(desc){
+  const clave=(S.proyId||'x')+':'+S.W+'x'+S.H+':'+(S.proyDefN||0);
+  if(ZOBJ.clave!==clave){ZOBJ.clave=clave;ZOBJ.cache={};}
+  const k=norm(desc).trim();
+  if(ZOBJ.cache[k]){zoomCaja(ZOBJ.cache[k]);return;}
+  if(claveDe('gemini').length<15){aviso('Para hacer zoom a una parte por su nombre necesito tu clave de Gemini',3000);decir('Para eso necesito tu clave de Gemini.');return;}
+  aviso('🔎 Buscando "'+desc+'"…',8000);
+  const prompt=`Find this part in the tattoo design image: "${desc}" (written in Spanish; it can be a body part, an object, an animal or something next to another element, e.g. "la flor junto a la cara", "la serpiente de arriba").
+Return ONLY a JSON object, no other text: {"found":true,"box":[ymin,xmin,ymax,xmax]} with integer coordinates normalized from 0 to 1000 relative to the full image.
+If several things match, choose the one that best fits the description, or the most prominent one. If it is not in the image, return {"found":false}.`;
+  let rapido='';try{rapido=localStorage.getItem('modeloPrompt')||'';}catch(_){}
+  const modelos=[...new Set([rapido,modeloDe('gemini'),...((IA.alternosDe||{}).gemini||[]).filter(x=>!/lite/.test(x)),'gemini-2.5-flash'].filter(Boolean))].slice(0,3);
+  const img=imagenParaIA(),t0=Date.now();
+  const ir=(i,sinPensar=true)=>{
+    const m=modelos[i];if(!m){aviso('No pude encontrar esa parte. Prueba a decirlo de otra forma.',3000);decir('No la encontré, dímelo de otra forma.');return;}
+    const cuerpo={model:m,max_tokens:200,temperature:0,messages:[{role:'user',content:[{type:'text',text:prompt},{type:'image_url',image_url:{url:img}}]}]};
+    if(sinPensar)cuerpo.reasoning_effort='none';
+    httpIA(PROV.gemini.base+'/chat/completions',{'Authorization':'Bearer '+claveDe('gemini')},cuerpo,(cod,txt)=>{
+      let t='';try{t=((JSON.parse(txt).choices||[])[0]||{}).message?.content||'';}catch(_){}
+      if(cod===200){
+        let j=null;try{j=JSON.parse((t.match(/\{[\s\S]*\}/)||['{}'])[0]);}catch(_){}
+        const b=j&&j.found&&Array.isArray(j.box)&&j.box.length===4&&j.box.map(Number);
+        if(b&&b.every(v=>isFinite(v))&&b[2]>b[0]&&b[3]>b[1]){
+          ZOBJ.cache[k]=b;zoomCaja(b);aviso('🔎 '+desc+' ('+((Date.now()-t0)/1000).toFixed(1)+' s)',1800);return;}
+        if(j&&j.found===false){aviso('No veo "'+desc+'" en el dibujo',2500);decir('No veo eso en el dibujo.');return;}
+      }
+      logD('🔎 zoom '+m+' → '+cod+' '+String(txt).slice(0,120));
+      if(sinPensar&&cod===400&&/reason|think/i.test(txt)){ir(i,false);return;}
+      ir(i+1);
+    });
+  };
+  ir(0);
+}
+/* ---------- ✨ Editar con IA: marcar zonas y pedir cambios ---------- */
+// Pantalla propia: marcas zonas (rectángulo o pincel), escribes qué quieres en cada una
+// y eliges entre editar automático con Gemini (usa tu clave, cuesta unos centavos)
+// o el camino gratis: la app guarda la imagen con las zonas y te arma el prompt para pegarlo en Gemini.
+const IAE={zonas:[],modo:'rect',pincel:40,vers:[],sel:0,comp:false,corte:.5,img:null,dib:null,ocupado:false,clave:''};
+const IA_COL=[['#e53935','red'],['#1e88e5','blue'],['#43a047','green'],['#fb8c00','orange'],['#8e24aa','purple'],['#00acc1','cyan'],['#fdd835','yellow'],['#d81b60','pink']];
+const IA_BASE='https://generativelanguage.googleapis.com/v1beta';
+const IA_RESPALDO=['gemini-3.1-flash-image','gemini-3.1-flash-image-preview','gemini-2.5-flash-image'];
+
+function iaImg(url){return new Promise((ok,mal)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=mal;i.src=url;});}
+function iaAbrir(){
+  if(!S.gris){aviso('Primero abre una imagen',2000);return;}
+  const clave=(S.proyId||'x')+':'+S.W+'x'+S.H;
+  if(IAE.clave!==clave){IAE.clave=clave;IAE.vers=[{nombre:'Original',url:grisAPng()}];IAE.sel=0;IAE.zonas=[];IAE.comp=false;}
+  $('#iaEd').classList.remove('hide');
+  iaElegir(IAE.sel);iaPintarZonas();iaCosto();
+}
+function iaCerrar(){$('#iaEd').classList.add('hide');}
+function iaElegir(n){
+  IAE.sel=n;
+  iaImg(IAE.vers[n].url).then(i=>{IAE.img=i;IAE.vers[n].w=i.naturalWidth;IAE.vers[n].h=i.naturalHeight;iaPintar();});
+  iaPintarVers();
+}
+// ---- dibujo ----
+function iaGeom(){
+  const cv=$('#iaCv'),box=cv.parentElement,d=devicePixelRatio||1;
+  const W=box.clientWidth,H=box.clientHeight;
+  if(cv.width!==Math.round(W*d)||cv.height!==Math.round(H*d)){cv.width=Math.round(W*d);cv.height=Math.round(H*d);cv.style.width=W+'px';cv.style.height=H+'px';}
+  const im=IAE.img;if(!im)return null;
+  const s=Math.min(W/im.naturalWidth,H/im.naturalHeight)*.96;
+  return {d,s,ox:(W-im.naturalWidth*s)/2,oy:(H-im.naturalHeight*s)/2,W,H};
+}
+let IA_ORIG=null;
+function iaPintar(){
+  const g=iaGeom();if(!g)return;const cv=$('#iaCv'),x=cv.getContext('2d'),im=IAE.img;
+  x.setTransform(g.d,0,0,g.d,0,0);x.clearRect(0,0,g.W,g.H);
+  const iw=im.naturalWidth*g.s,ih=im.naturalHeight*g.s;
+  x.drawImage(im,g.ox,g.oy,iw,ih);
+  if(IAE.comp&&IAE.sel>0&&IA_ORIG){ // antes | después con una línea que se arrastra
+    const cx=g.ox+iw*IAE.corte;
+    x.save();x.beginPath();x.rect(g.ox,g.oy,cx-g.ox,ih);x.clip();x.drawImage(IA_ORIG,g.ox,g.oy,iw,ih);x.restore();
+    x.fillStyle='#fff';x.fillRect(cx-1.5,g.oy,3,ih);
+    x.beginPath();x.arc(cx,g.oy+ih/2,16,0,7);x.fill();x.fillStyle='#111';x.font='bold 14px system-ui';x.textAlign='center';x.textBaseline='middle';x.fillText('⇆',cx,g.oy+ih/2);
+    x.font='600 13px system-ui';x.fillStyle='#fffc';x.textAlign='left';x.fillText('Antes',g.ox+10,g.oy+18);x.textAlign='right';x.fillText('Después',g.ox+iw-10,g.oy+18);
+    return;
+  }
+  x.save();x.translate(g.ox,g.oy);x.scale(g.s,g.s);
+  iaZonasEn(x,1/g.s,IAE.dib?[...IAE.zonas,IAE.dib]:IAE.zonas);
+  x.restore();
+}
+function iaZonasEn(x,k,zonas){ // k = tamaño de un pixel de pantalla en pixeles de imagen
+  zonas.forEach((z,i)=>{
+    const [col]=IA_COL[i%IA_COL.length];
+    x.strokeStyle=col;x.fillStyle=col;
+    if(z.tipo==='rect'){
+      const a=Math.min(z.x0,z.x1),b=Math.min(z.y0,z.y1),w=Math.abs(z.x1-z.x0),h=Math.abs(z.y1-z.y0);
+      x.globalAlpha=.2;x.fillRect(a,b,w,h);x.globalAlpha=1;x.lineWidth=3*k;x.strokeRect(a,b,w,h);
+    }else{
+      x.globalAlpha=.38;x.lineWidth=z.r*2;x.lineCap='round';x.lineJoin='round';x.beginPath();
+      z.pts.forEach((p,j)=>j?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));if(z.pts.length===1)x.lineTo(z.pts[0][0]+.1,z.pts[0][1]);x.stroke();x.globalAlpha=1;
+    }
+    const c=iaCaja(z),r=13*k;
+    x.beginPath();x.arc(c.x0+r*.2,c.y0+r*.2,r,0,7);x.fill();
+    x.fillStyle='#fff';x.font=`bold ${15*k}px system-ui`;x.textAlign='center';x.textBaseline='middle';x.fillText(String(i+1),c.x0+r*.2,c.y0+r*.25);
+  });
+}
+function iaCaja(z){
+  if(z.tipo==='rect')return {x0:Math.min(z.x0,z.x1),y0:Math.min(z.y0,z.y1),x1:Math.max(z.x0,z.x1),y1:Math.max(z.y0,z.y1)};
+  let a=1e9,b=1e9,c=-1e9,d=-1e9;for(const p of z.pts){a=Math.min(a,p[0]-z.r);b=Math.min(b,p[1]-z.r);c=Math.max(c,p[0]+z.r);d=Math.max(d,p[1]+z.r);}
+  return {x0:a,y0:b,x1:c,y1:d};
+}
+function iaPunto(e){const g=iaGeom(),r=$('#iaCv').getBoundingClientRect();return [(e.clientX-r.left-g.ox)/g.s,(e.clientY-r.top-g.oy)/g.s,g];}
+function iaEventos(){
+  const cv=$('#iaCv');
+  cv.addEventListener('pointerdown',e=>{
+    if(!IAE.img)return;cv.setPointerCapture(e.pointerId);const [px,py,g]=iaPunto(e);
+    if(IAE.comp&&IAE.sel>0){IAE.dib={comp:true};IAE.corte=Math.max(0,Math.min(1,px/IAE.img.naturalWidth));iaPintar();return;}
+    if(IAE.zonas.length>=8){aviso('Máximo 8 zonas por edición',1800);return;}
+    IAE.dib=IAE.modo==='rect'?{tipo:'rect',x0:px,y0:py,x1:px,y1:py,texto:''}:{tipo:'pincel',pts:[[px,py]],r:IAE.pincel/g.s/2,texto:''};
+    iaPintar();
+  });
+  cv.addEventListener('pointermove',e=>{
+    const z=IAE.dib;if(!z)return;const [px,py]=iaPunto(e);
+    if(z.comp){IAE.corte=Math.max(0,Math.min(1,px/IAE.img.naturalWidth));}
+    else if(z.tipo==='rect'){z.x1=px;z.y1=py;}else z.pts.push([px,py]);
+    iaPintar();
+  });
+  const fin=()=>{
+    const z=IAE.dib;IAE.dib=null;if(!z||z.comp){iaPintar();return;}
+    const c=iaCaja(z),W=IAE.img.naturalWidth,H=IAE.img.naturalHeight;
+    // recorta la zona a la imagen y descarta toques demasiado pequeños
+    if(z.tipo==='rect'){z.x0=Math.max(0,Math.min(W,z.x0));z.x1=Math.max(0,Math.min(W,z.x1));z.y0=Math.max(0,Math.min(H,z.y0));z.y1=Math.max(0,Math.min(H,z.y1));}
+    if(z.tipo==='rect'&&(Math.abs(z.x1-z.x0)<W*.02||Math.abs(z.y1-z.y0)<H*.02)){iaPintar();return;}
+    if(c.x1<0||c.y1<0||c.x0>W||c.y0>H){iaPintar();return;}
+    IAE.zonas.push(z);iaPintar();iaPintarZonas(true);
+  };
+  cv.addEventListener('pointerup',fin);cv.addEventListener('pointercancel',fin);
+  new ResizeObserver(()=>{if(!$('#iaEd').classList.contains('hide'))iaPintar();}).observe(cv.parentElement);
+}
+// ---- lista de zonas y versiones ----
+function iaPintarZonas(enfocar){
+  const box=$('#iaZonas');box.innerHTML='';
+  if(!IAE.zonas.length){box.innerHTML='<div class="nota" style="margin:0">Dibuja sobre la imagen la zona que quieres cambiar. Puedes marcar hasta 8.</div>';return;}
+  IAE.zonas.forEach((z,i)=>{
+    const f=document.createElement('div');f.className='iaZ';
+    const n=document.createElement('span');n.className='iaN';n.textContent=i+1;n.style.background=IA_COL[i%8][0];
+    const t=document.createElement('input');t.placeholder='¿Qué quieres aquí? Ej: que sostenga una rosa';t.value=z.texto;t.oninput=()=>{z.texto=t.value;};
+    const x=document.createElement('button');x.textContent='✕';x.onclick=()=>{IAE.zonas.splice(i,1);iaPintarZonas();iaPintar();};
+    f.append(n,t,x);box.appendChild(f);
+    if(enfocar&&i===IAE.zonas.length-1)setTimeout(()=>t.focus(),50);
+  });
+}
+function iaPintarVers(){
+  const box=$('#iaVers');box.innerHTML='';
+  IAE.vers.forEach((v,i)=>{
+    const b=document.createElement('button');b.className='iaV'+(i===IAE.sel?' on':'');
+    const im=document.createElement('img');im.src=v.url;const t=document.createElement('span');t.textContent=v.nombre;
+    b.append(im,t);b.onclick=()=>{IAE.comp=false;iaElegir(i);iaBotones();};box.appendChild(b);
+  });
+  iaBotones();
+}
+function iaBotones(){
+  const hay=IAE.sel>0;
+  $('#iaComp').disabled=!hay;$('#iaComp').classList.toggle('on',IAE.comp&&hay);
+  $('#iaUsar').disabled=!hay;
+}
+// ---- prompt ----
+function iaDonde(z){
+  const c=iaCaja(z),W=IAE.img.naturalWidth,H=IAE.img.naturalHeight,cx=(c.x0+c.x1)/2/W,cy=(c.y0+c.y1)/2/H;
+  const v=cy<.34?'top':cy>.66?'bottom':'middle',h=cx<.34?'left':cx>.66?'right':'center';
+  return v==='middle'&&h==='center'?'center':v==='middle'?h:h==='center'?v:v+'-'+h;
+}
+function iaPrompt(){
+  const zs=IAE.zonas.map((z,i)=>({z,i})).filter(o=>o.z.texto.trim());
+  const gen=($('#iaGeneral').value||'').trim();
+  if(!zs.length&&!gen)return '';
+  const L=[];
+  if(zs.length){
+    L.push('Edit this tattoo design. Image 1 is the design to edit. Image 2 is the exact same design with numbered colored zones drawn on top, only to show you WHERE to make each change.');
+    L.push('','Apply ONLY these changes (the artist may write in Spanish):');
+    zs.forEach(({z,i})=>L.push(`- Zone ${i+1} (${IA_COL[i%8][1]} mark, ${iaDonde(z)} of the image): ${z.texto.trim()}`));
+  }else L.push('Edit this tattoo design (the artist may write in Spanish):');
+  if(gen)L.push(`- Whole image: ${gen}`);
+  L.push('','Rules:');
+  if(zs.length)L.push('- Everything outside the marked zones must stay exactly the same: composition, framing, proportions, faces, anatomy and line work.');
+  L.push('- Blend every new element seamlessly with the existing drawing style, shading, texture and light direction.');
+  if($('#iaBN').checked)L.push('- Keep it a black and grey tattoo design. No color.');
+  if(zs.length)L.push('- Do NOT draw the colored zone marks, outlines or numbers in the result.');
+  L.push('- Same aspect ratio and framing as image 1. Return only the edited image, no text, no watermark.');
+  return L.join('\n');
+}
+function iaLienzo(url,max,marcas){
+  return iaImg(url).then(im=>{
+    const k=Math.min(1,max/Math.max(im.naturalWidth,im.naturalHeight));
+    const c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);
+    const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);
+    if(marcas){x.save();x.scale(k,k);iaZonasEn(x,Math.max(1.6,Math.max(im.naturalWidth,im.naturalHeight)/700),IAE.zonas);x.restore();}
+    return c;
+  });
+}
+function iaProporcion(w,h){
+  const R=['1:1','2:3','3:2','3:4','4:3','4:5','5:4','9:16','16:9','21:9'],r=w/h;
+  return R.reduce((m,s)=>{const [a,b]=s.split(':').map(Number);return Math.abs(Math.log(a/b/r))<Math.abs(Math.log(m.v))?{s,v:a/b/r}:m;},{s:'1:1',v:1e9}).s;
+}
+// ---- automático con Gemini ----
+function iaModelo(listo){
+  let m='';try{m=localStorage.getItem('modeloImg')||'';}catch(_){}
+  if(m){listo([m,...IA_RESPALDO.filter(x=>x!==m)]);return;}
+  httpIA(IA_BASE+'/models?pageSize=200',{'x-goog-api-key':claveDe('gemini')},null,(cod,txt)=>{
+    let L=[];
+    try{L=(JSON.parse(txt).models||[]).filter(o=>/gemini.*image/.test(o.name)&&(o.supportedGenerationMethods||[]).includes('generateContent')).map(o=>o.name.replace('models/',''));}catch(_){}
+    const v=i=>parseFloat((i.match(/gemini-(\d+(?:\.\d+)?)/)||[0,0])[1]);
+    L.sort((a,b)=>(/flash/.test(b)-/flash/.test(a))||(/preview/.test(a)-/preview/.test(b))||v(b)-v(a));
+    listo([...new Set([...L.slice(0,2),...IA_RESPALDO])]);
+  });
+}
+function iaAuto(){
+  if(IAE.ocupado)return;
+  if(claveDe('gemini').length<15){aviso('Primero pon tu clave de Gemini en los ajustes de IA de Viernes',3000);return;}
+  const prompt=iaPrompt();if(!prompt){aviso('Escribe qué quieres cambiar en al menos una zona',2500);return;}
+  const v=IAE.vers[IAE.sel],b=$('#iaAuto'),t0=Date.now();
+  IAE.ocupado=true;b.disabled=true;
+  const reloj=setInterval(()=>{b.textContent='✨ Editando… '+Math.round((Date.now()-t0)/1000)+' s';},1000);b.textContent='✨ Editando…';
+  const fin=(ok,msg)=>{clearInterval(reloj);IAE.ocupado=false;b.disabled=false;b.textContent='✨ Editar con Gemini';if(msg)aviso(msg,ok?2500:5000);};
+  Promise.all([iaLienzo(v.url,1536,false),IAE.zonas.some(z=>z.texto.trim())?iaLienzo(v.url,1024,true):null]).then(([limpia,marcada])=>{
+    const partes=[{text:prompt},{inline_data:{mime_type:'image/jpeg',data:limpia.toDataURL('image/jpeg',.92).split(',')[1]}}];
+    if(marcada)partes.push({inline_data:{mime_type:'image/jpeg',data:marcada.toDataURL('image/jpeg',.85).split(',')[1]}});
+    const prop=iaProporcion(limpia.width,limpia.height);
+    iaModelo(modelos=>{
+      const ir=(i,conProp)=>{
+        const m=modelos[i];if(!m){fin(false,'No encontré un modelo de imagen de Gemini disponible para tu clave.');return;}
+        const cuerpo={contents:[{role:'user',parts:partes}],generationConfig:{responseModalities:['IMAGE','TEXT']}};
+        if(conProp)cuerpo.generationConfig.imageConfig={aspectRatio:prop};
+        httpIA(`${IA_BASE}/models/${m}:generateContent`,{'x-goog-api-key':claveDe('gemini')},cuerpo,(cod,txt)=>{
+          let j=null;try{j=JSON.parse(txt);}catch(_){}
+          const ps=((((j||{}).candidates||[])[0]||{}).content||{}).parts||[];
+          const im=ps.map(p=>p.inlineData||p.inline_data).find(Boolean);
+          if(cod===200&&im){
+            try{localStorage.setItem('modeloImg',m);}catch(_){}
+            const n=IAE.vers.length;IAE.vers.push({nombre:'IA '+n,url:`data:${im.mimeType||im.mime_type||'image/png'};base64,${im.data}`});
+            IAE.zonas=[];iaPintarZonas();iaCostoSumar();
+            iaImg(v.url).then(o=>{IA_ORIG=o;IAE.comp=true;IAE.corte=.5;iaElegir(n);});
+            fin(true,'Listo en '+Math.round((Date.now()-t0)/1000)+' s. Arrastra la línea para comparar.');return;
+          }
+          const msg=((j||{}).error||{}).message||'';logD('✨ img '+m+' → '+cod+' '+String(txt).slice(0,160));
+          if(cod===200){const tx=ps.map(p=>p.text).filter(Boolean).join(' ');fin(false,'Gemini no devolvió imagen'+(tx?': '+tx.slice(0,140):'. Prueba a escribir el cambio de otra forma.'));return;}
+          if(cod===400&&conProp&&/aspect|imageConfig|image_config/i.test(msg)){ir(i,false);return;}
+          if(cod===404||(cod===400&&/not found|not supported|model/i.test(msg))){try{localStorage.removeItem('modeloImg');}catch(_){}ir(i+1,true);return;}
+          if(cod===429)return fin(false,/billing|free.?tier|limit: 0|quota/i.test(msg)?'Tu clave de Gemini no tiene cupo para editar imágenes. Hay que activar la facturación en Google AI Studio, o usa el botón gratis.':'Gemini está saturado. Espera un minuto y vuelve a intentar.');
+          if(cod===0)return fin(false,'Sin conexión o Gemini tardó demasiado. Intenta otra vez.');
+          fin(false,'Error de Gemini ('+cod+'): '+msg.slice(0,140));
+        });
+      };
+      ir(0,true);
+    });
+  });
+}
+// cuánto se ha gastado aproximadamente este mes (Gemini cobra unos 4 a 7 centavos por imagen)
+function iaCostoSumar(){try{const k='iaGasto'+new Date().toISOString().slice(0,7);localStorage.setItem(k,String((+localStorage.getItem(k)||0)+1));}catch(_){}iaCosto();}
+function iaCosto(){let n=0;try{n=+localStorage.getItem('iaGasto'+new Date().toISOString().slice(0,7))||0;}catch(_){}
+  $('#iaGasto').textContent=n?`Este mes: ${n} edicion${n>1?'es':''} automática${n>1?'s':''} (≈ $${(n*.05).toFixed(2)})`:'Cada edición automática cuesta unos 4 a 7 centavos de tu cuenta de Google.';}
+// ---- gratis: preparar para pegar en Gemini ----
+function iaGratis(){
+  const prompt=iaPrompt();if(!prompt){aviso('Escribe qué quieres cambiar en al menos una zona',2500);return;}
+  const v=IAE.vers[IAE.sel],base=(S.nombre||'diseño').replace(/[^\w-]+/g,'_');
+  const conZonas=IAE.zonas.some(z=>z.texto.trim());
+  Promise.all([iaLienzo(v.url,2048,false),conZonas?iaLienzo(v.url,2048,true):null]).then(([a,b])=>{
+    guardar(base+'_1_original.png',a);if(b)guardar(base+'_2_zonas.png',b);
+    $('#iaPromptTxt').value=prompt;$('#iaManual').classList.remove('hide');
+    $('#iaPasos').innerHTML=conZonas?'1) Guardé en tu galería (carpeta Capas) <b>2 imágenes</b>: la original y otra con las zonas marcadas.<br>2) Abre Gemini, adjunta las dos <b>en ese orden</b> y pega el prompt.<br>3) Guarda la imagen que te dé y toca <b>Importar resultado</b>.'
+      :'1) Guardé la imagen en tu galería (carpeta Capas).<br>2) Abre Gemini, adjúntala y pega el prompt.<br>3) Guarda la imagen que te dé y toca <b>Importar resultado</b>.';
+    iaCopiar(prompt);
+  });
+}
+function iaCopiar(t){if(window.Android&&Android.copiar){Android.copiar(t);return;}(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>aviso('Prompt copiado',2000)).catch(()=>{});}
+// ---- usar el resultado ----
+function iaUsar(){
+  const v=IAE.vers[IAE.sel];if(!v||IAE.sel===0)return;
+  iaImg(v.url).then(img=>{
+    const n=(S.nombre||'diseño').replace(/ \(IA\)$/,'')+' (IA)';
+    iaCerrar();IAE.clave='';prepararImagen(img,0);S.nombre=n;
+    aviso('Abrí la versión editada como un proyecto nuevo. El original sigue guardado.',3500);
+  });
+}
+// ---- conexiones de la pantalla ----
+$('#bIA').onclick=iaAbrir;
+$('#iaCerrar').onclick=iaCerrar;
+$('#iaRect').onclick=()=>{IAE.modo='rect';$('#iaRect').classList.add('on');$('#iaBrocha').classList.remove('on');$('#iaFilaPincel').style.display='none';};
+$('#iaBrocha').onclick=()=>{IAE.modo='pincel';$('#iaBrocha').classList.add('on');$('#iaRect').classList.remove('on');$('#iaFilaPincel').style.display='flex';};
+$('#iaTam').oninput=e=>{IAE.pincel=+e.target.value;};
+$('#iaBorrar').onclick=()=>{IAE.zonas=[];iaPintarZonas();iaPintar();};
+$('#iaAuto').onclick=iaAuto;
+$('#iaGratisB').onclick=iaGratis;
+$('#iaCopiarP').onclick=()=>iaCopiar($('#iaPromptTxt').value);
+$('#iaAbrirG').onclick=()=>{const u='https://gemini.google.com/app';if(window.Android&&Android.abrir)Android.abrir(u);else window.open(u,'_blank');};
+$('#iaImportB').onclick=()=>$('#iaArch').click();
+$('#iaArch').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();
+  r.onload=()=>{const n=IAE.vers.length;IAE.vers.push({nombre:'Importada '+n,url:r.result});$('#iaManual').classList.add('hide');
+    iaImg(IAE.vers[IAE.sel].url).then(o=>{IA_ORIG=o;IAE.comp=true;IAE.corte=.5;iaElegir(n);});};
+  r.readAsDataURL(f);e.target.value='';};
+$('#iaComp').onclick=()=>{if(IAE.sel===0)return;IAE.comp=!IAE.comp;if(IAE.comp&&!IA_ORIG)iaImg(IAE.vers[0].url).then(o=>{IA_ORIG=o;iaPintar();});iaBotones();iaPintar();};
+$('#iaUsar').onclick=iaUsar;
+$('#iaGuardar').onclick=()=>iaLienzo(IAE.vers[IAE.sel].url,4096,false).then(c=>{guardar((S.nombre||'diseño').replace(/[^\w-]+/g,'_')+'_'+IAE.vers[IAE.sel].nombre.replace(/\s+/g,'')+'.png',c);aviso('Imagen guardada en la galería (Capas)',2200);});
+iaEventos();
+{const atras=window.onNativeBack;window.onNativeBack=()=>{if(!$('#iaEd').classList.contains('hide')){iaCerrar();return true;}return atras();};}
 </script>
 </body>
 </html>
