@@ -647,6 +647,7 @@ body.inmersivo #bPantalla{opacity:.55}
       <label class="nota" style="margin:0;flex:1">Sesión<select id="impSes"></select></label></div>
     <canvas id="impPrev" width="520" height="300" style="width:100%;border-radius:10px"></canvas>
     <div class="nota" id="impInfo" style="margin:0"></div>
+    <div class="nota" id="impEstado" style="margin:0;color:var(--acc2)"></div>
     <div class="fila"><button id="impPdf" class="on" style="flex:2">🖨 PDF para imprimir</button><button id="impPng" style="flex:1">Hojas PNG</button><button id="impCerrar">✕</button></div>
   </div>
 </div>
@@ -2886,7 +2887,7 @@ function lienzoCapa(k,tipo){
 }
 function guardar(nombre,canvas){
   const url=canvas.toDataURL('image/png');
-  if(window.Android&&Android.guardarImagen){Android.guardarImagen(url.split(',')[1],nombre);return;}
+  if(window.Android&&Android.guardarImagen){return Android.guardarImagen(url.split(',')[1],nombre);}
   const a=document.createElement('a');a.href=url;a.download=nombre;document.body.appendChild(a);a.click();a.remove();
 }
 
@@ -3871,7 +3872,7 @@ function impAbrir(){
   if(!IMP.alto||IMP.clave!==S.proyId+':'+S.W+'x'+S.H){IMP.clave=S.proyId+':'+S.W+'x'+S.H;IMP.alto=18;IMP.ancho=+(18*asp).toFixed(1);}
   $('#impAlto').value=IMP.alto;$('#impAncho').value=IMP.ancho;$('#impPapel').value=IMP.papel;$('#impDpi').value=IMP.dpi;$('#impCont').value=IMP.cont;
   $('#impSes').innerHTML='<option value="0">Todo el diseño</option>'+SES.masks.map((m,i)=>m?`<option value="${i+1}">Solo sesión ${i+1}</option>`:'').join('');$('#impSes').value=String(IMP.ses||0);
-  $('#menuT').classList.remove('hide');impVista();
+  $('#impEstado').textContent='';$('#menuT').classList.remove('hide');impVista();
 }
 function impLeer(cual){
   const asp=S.W/S.H;let a=parseFloat($('#impAncho').value),h=parseFloat($('#impAlto').value);
@@ -3896,7 +3897,8 @@ function impVista(){
 }
 function impHacer(modo){
   impLeer();const P=impPlan();
-  ocupado(()=>{
+  $('#impEstado').textContent='Preparando '+P.total+' hoja'+(P.total>1?'s':'')+'…';
+  ocupado(()=>{try{
     const src=impFuente(),hojas=[];
     for(let r=0;r<P.rows;r++)for(let c=0;c<P.cols;c++)hojas.push(impHoja(src,P,r,c));
     const base=`${(S.nombre||'diseño').replace(/[^\w-]+/g,'_')}_${IMP.ancho.toFixed(0)}x${IMP.alto.toFixed(0)}cm${IMP.ses?'_sesion'+IMP.ses:''}`;
@@ -3905,9 +3907,11 @@ function impHacer(modo){
       if(window.Android&&Android.guardarArchivo){Android.guardarArchivo(btoa(b),base+'.pdf','application/pdf');}
       else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([pdf],{type:'application/pdf'}));a.download=base+'.pdf';document.body.appendChild(a);a.click();a.remove();}
       aviso(`PDF listo (${hojas.length} hoja${hojas.length>1?'s':''}). Imprímelo al 100% / "tamaño real", sin "ajustar a la página".`,5000);
-    }else{hojas.forEach((h,i)=>guardar(`${base}_hoja${i+1}de${hojas.length}.png`,h));aviso(`${hojas.length} hoja${hojas.length>1?'s':''} guardada${hojas.length>1?'s':''} en Galería › Capas (a ${IMP.dpi} dpi)`,3500);}
-    $('#menuT').classList.add('hide');
-  });
+      $('#impEstado').innerHTML=`✔ PDF de ${hojas.length} hoja${hojas.length>1?'s':''} listo. Imprímelo al <b>100% / tamaño real</b>.`;
+    }else{let ok=0;hojas.forEach((h,i)=>{const r=guardar(`${base}_hoja${i+1}de${hojas.length}.png`,h);if(r!==false)ok++;});
+      $('#impEstado').innerHTML=ok===hojas.length?`✔ ${ok} hoja${ok>1?'s':''} guardada${ok>1?'s':''} en <b>Galería › Capas</b> (${base}_hoja1de${hojas.length}.png…)`:`⚠ Solo se guardaron ${ok} de ${hojas.length} hojas. Prueba con calidad 203 dpi.`;
+      aviso(`${ok} hoja${ok>1?'s':''} guardada${ok>1?'s':''} en Galería › Capas`,3500);}
+  }catch(e){$('#impEstado').textContent='⚠ No se pudo: '+(e&&e.message||e)+'. Prueba con calidad 203 dpi o un tamaño menor.';logD('📏 '+e);}});
 }
 ['#impAncho','#impAlto'].forEach(id=>$(id).addEventListener('input',()=>impLeer(id==='#impAncho'?'ancho':'alto')));
 ['#impPapel','#impDpi','#impCont','#impSes'].forEach(id=>$(id).addEventListener('change',()=>impLeer()));
