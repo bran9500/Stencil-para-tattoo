@@ -361,7 +361,7 @@ public class MainActivity extends Activity {
                 HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
                 boolean get = cuerpo == null || cuerpo.isEmpty();
                 c.setRequestMethod(get ? "GET" : "POST");
-                c.setConnectTimeout(15000); c.setReadTimeout(url.contains(":generateContent") ? 150000 : 45000); c.setDoOutput(!get);
+                c.setConnectTimeout(15000); c.setReadTimeout(url.contains(":generateContent") || url.contains("/ai/run/") || url.contains("openrouter.ai/api/v1/chat") ? 150000 : 45000); c.setDoOutput(!get);
                 c.setRequestProperty("content-type", "application/json");
                 JSONObject h = new JSONObject(encabezados == null || encabezados.isEmpty() ? "{}" : encabezados);
                 java.util.Iterator<String> it = h.keys();
@@ -371,7 +371,10 @@ public class MainActivity extends Activity {
                 InputStream in = codigo < 400 ? c.getInputStream() : c.getErrorStream();
                 ByteArrayOutputStream out = new ByteArrayOutputStream(); byte[] b = new byte[8192]; int n;
                 if (in != null) while ((n = in.read(b)) > 0) out.write(b, 0, n);
-                res = out.toString("UTF-8");
+                String ct = c.getContentType();
+                if (ct != null && ct.startsWith("image/")) {
+                    res = "{\"_img\":\"" + Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP) + "\",\"_mime\":" + JSONObject.quote(ct) + "}";
+                } else res = out.toString("UTF-8");
             } catch (Exception e) {
                 res = "{\"error\":{\"type\":\"red\",\"message\":" + JSONObject.quote(e.toString()) + "}}";
             }
