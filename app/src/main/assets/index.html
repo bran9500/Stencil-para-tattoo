@@ -573,6 +573,7 @@ body.inmersivo #bPantalla{opacity:.55}
       <button id="iaSepB">🧩 Separar en capas</button>
       <div id="iaCapas"></div>
       <div class="nota" style="margin:2px 0 0">↻ Cambiar ángulo <span style="opacity:.7">(de la capa resaltada con 👁, o de toda la imagen)</span></div>
+      <button id="iaHojaB">🎞 Hoja de ángulos y luces (9 vistas en 1 imagen)</button>
       <div class="fila" style="align-items:center">
         <div id="iaDirs"><button data-d="nw">↖</button><button data-d="n">↑</button><button data-d="ne" class="on">↗</button><button data-d="w">←</button><button data-d="c">●</button><button data-d="e">→</button><button data-d="sw">↙</button><button data-d="s">↓</button><button data-d="se">↘</button></div>
         <div style="flex:1;display:flex;flex-direction:column;gap:6px"><span class="nota" style="margin:0">Cuánto girar</span><input type="range" id="iaAngF" min="0" max="2" value="1"><button id="iaAngB">↻ Generar ángulo</button></div>
@@ -639,12 +640,14 @@ body.inmersivo #bPantalla{opacity:.55}
     <div class="ht">📏 Tamaño real</div>
     <div class="fila"><label class="nota" style="margin:0;flex:1">Ancho (cm)<input id="impAncho" type="number" step="0.1" min="1"></label><label class="nota" style="margin:0;flex:1">Alto (cm)<input id="impAlto" type="number" step="0.1" min="1"></label></div>
     <label class="nota" style="margin:0;display:flex;gap:8px;align-items:center"><input type="checkbox" id="impProp" checked> Mantener proporción del diseño</label>
+    <button id="impZonaFoto">📐 Medir con una foto de la zona del cliente</button>
     <div class="nota" style="margin:0">O elige la zona (ajusta el diseño para que quepa):</div>
     <div class="fila" id="impZonas" style="flex-wrap:wrap"><button data-z="7x16">Antebrazo</button><button data-z="12x30">Brazo completo</button><button data-z="15x22">Muslo</button><button data-z="16x70">Pierna completa</button><button data-z="38x50">Espalda</button><button data-z="30x30">Pecho</button></div>
     <div class="fila"><label class="nota" style="margin:0;flex:1">Papel<select id="impPapel"><option value="oficio">Oficio (8.5×14 in)</option><option value="carta">Carta (8.5×11 in)</option><option value="a4">A4</option></select></label>
       <label class="nota" style="margin:0;flex:1">Calidad<select id="impDpi"><option value="203">203 dpi (térmica)</option><option value="300">300 dpi</option></select></label></div>
     <div class="fila"><label class="nota" style="margin:0;flex:1">Qué imprimir<select id="impCont"><option value="termica">Esténcil térmica (negro puro)</option><option value="capas">Capas marcadas</option><option value="original">Diseño original en gris</option></select></label>
-      <label class="nota" style="margin:0;flex:1">Sesión<select id="impSes"></select></label></div>
+      <label class="nota" style="margin:0;flex:1">Sesión<select id="impSes"></select></label>
+      <label class="nota" style="margin:0;flex:1">Línea<select id="impGros"><option value="0">Fina</option><option value="1">Normal</option><option value="2">Gruesa</option></select></label></div>
     <canvas id="impPrev" width="520" height="300" style="width:100%;border-radius:10px"></canvas>
     <div class="nota" id="impInfo" style="margin:0"></div>
     <div class="nota" id="impEstado" style="margin:0;color:var(--acc2)"></div>
@@ -678,6 +681,14 @@ body.inmersivo #bPantalla{opacity:.55}
     <label class="nota rl">Luz de contorno<input type="range" id="relRim" min="0" max="100" value="0"></label>
     <label class="nota rl"><input type="checkbox" id="relInv"> Invertir relieve</label>
     <button id="relGuardar" class="on">💾 Guardar</button></div>
+</div>
+<div id="zonEd" class="hide pant">
+  <div class="iaTop"><b>📐 Foto de la zona</b><span class="nota" style="margin:0;flex:1">Pon la regla amarilla sobre algo que mediste · un dedo mueve el diseño · dos dedos lo agrandan y giran</span><button id="zonCerrar">✕</button></div>
+  <div class="pantCuerpo"><div class="iaLienzo"><canvas id="zonCv"></canvas></div></div>
+  <div class="pantBarra"><button id="zonFoto">📷 Foto de la zona</button>
+    <label class="nota rl">La regla mide <input id="zonCm" type="number" value="40" min="1" step="0.5" style="width:70px;background:var(--bg);color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:6px"> cm</label>
+    <span class="nota" id="zonInfo" style="margin:0;flex:1"></span><button id="zonUsar" class="on">✔ Usar esta medida</button>
+    <input type="file" id="zonArch" accept="image/*" capture="environment" class="hide"></div>
 </div>
 <div id="sesEd" class="hide pant">
   <div class="iaTop"><b>🗓 Dividir por sesiones</b><span class="nota" style="margin:0;flex:1">Elige la sesión y pinta encima de lo que harás en ella</span><button id="sesCerrar">✕</button></div>
@@ -3368,7 +3379,7 @@ function iaPrompt(){
   L.push('- Blend every new element seamlessly with the existing drawing style, shading, texture and light direction.');
   if($('#iaBN').checked)L.push('- Keep it a black and grey tattoo design. No color.');
   if(zs.length)L.push('- Do NOT draw the colored zone marks, outlines or numbers in the result.');
-  L.push('- Same aspect ratio and framing as image 1. Return only the edited image, no text, no watermark.');
+  L.push(/3×3 reference sheet/.test(gen)?'- Return only the reference sheet image, no text, no watermark.':'- Same aspect ratio and framing as image 1. Return only the edited image, no text, no watermark.');
   return L.join('\n');
 }
 function iaLienzo(url,max,marcas){
@@ -3777,9 +3788,9 @@ $('#iaAngB').onclick=iaAngulo;
 
 /* ---------- 📏 Tamaño real, hojas para formatos grandes, 🧍 probar sobre el cuerpo y 🗓 sesiones ---------- */
 const PAPEL={oficio:[21.59,35.56,'Oficio (8.5×14 in)'],carta:[21.59,27.94,'Carta (8.5×11 in)'],a4:[21.0,29.7,'A4']};
-const IMP={ancho:0,alto:0,papel:'oficio',dpi:300,margen:.6,traslape:1.5,cont:'termica',ses:0};
+const IMP={ancho:0,alto:0,papel:'oficio',dpi:300,margen:.6,traslape:1.5,cont:'termica',ses:0,grosor:1};
 try{Object.assign(IMP,JSON.parse(localStorage.getItem('impConf')||'{}'));}catch(_){}
-function impGuardarConf(){try{localStorage.setItem('impConf',JSON.stringify({papel:IMP.papel,dpi:IMP.dpi,margen:IMP.margen,traslape:IMP.traslape,cont:IMP.cont}));}catch(_){}}
+function impGuardarConf(){try{localStorage.setItem('impConf',JSON.stringify({papel:IMP.papel,dpi:IMP.dpi,margen:IMP.margen,traslape:IMP.traslape,cont:IMP.cont,grosor:IMP.grosor}));}catch(_){}}
 // ---- qué se imprime ----
 function impFuente(){
   let c;
@@ -3817,7 +3828,7 @@ function impHoja(src,P,r,c){
   x.drawImage(src,ox*sx,oy*sy,P.aw*sx,P.ah*sy,IMP.margen*dpc,IMP.margen*dpc,P.aw*dpc,P.ah*dpc);
   x.restore();
   if(IMP.cont==='termica'){ // negro puro para la térmica
-    const id=x.getImageData(0,0,Wp,Hp),d=id.data;for(let i=0;i<d.length;i+=4){const v=d[i]<160?0:255;d[i]=d[i+1]=d[i+2]=v;}x.putImageData(id,0,0);}
+    const um=[95,140,185][IMP.grosor==null?1:IMP.grosor];const id=x.getImageData(0,0,Wp,Hp),d=id.data;for(let i=0;i<d.length;i+=4){const v=d[i]<um?0:255;d[i]=d[i+1]=d[i+2]=v;}x.putImageData(id,0,0);}
   const tot=P.cols*P.rows,u=dpc,m=IMP.margen*dpc;
   x.strokeStyle='#000';x.fillStyle='#000';x.lineWidth=Math.max(2,u*.03);
   if(tot>1){
@@ -3870,23 +3881,24 @@ function impAbrir(){
   if(!S.gris)return;
   const asp=S.W/S.H;
   if(!IMP.alto||IMP.clave!==S.proyId+':'+S.W+'x'+S.H){IMP.clave=S.proyId+':'+S.W+'x'+S.H;IMP.alto=18;IMP.ancho=+(18*asp).toFixed(1);}
-  $('#impAlto').value=IMP.alto;$('#impAncho').value=IMP.ancho;$('#impPapel').value=IMP.papel;$('#impDpi').value=IMP.dpi;$('#impCont').value=IMP.cont;
+  $('#impAlto').value=IMP.alto;$('#impAncho').value=IMP.ancho;$('#impPapel').value=IMP.papel;$('#impDpi').value=IMP.dpi;$('#impCont').value=IMP.cont;$('#impGros').value=String(IMP.grosor==null?1:IMP.grosor);
   $('#impSes').innerHTML='<option value="0">Todo el diseño</option>'+SES.masks.map((m,i)=>m?`<option value="${i+1}">Solo sesión ${i+1}</option>`:'').join('');$('#impSes').value=String(IMP.ses||0);
-  $('#impEstado').textContent='';$('#menuT').classList.remove('hide');impVista();
+  IMP.fuenteVista=null;$('#impEstado').textContent='';$('#menuT').classList.remove('hide');impVista();
 }
 function impLeer(cual){
   const asp=S.W/S.H;let a=parseFloat($('#impAncho').value),h=parseFloat($('#impAlto').value);
   if($('#impProp').checked){if(cual==='ancho'&&a>0){h=+(a/asp).toFixed(1);$('#impAlto').value=h;}if(cual==='alto'&&h>0){a=+(h*asp).toFixed(1);$('#impAncho').value=a;}}
-  IMP.ancho=a>0?a:IMP.ancho;IMP.alto=h>0?h:IMP.alto;IMP.papel=$('#impPapel').value;IMP.dpi=+$('#impDpi').value;IMP.cont=$('#impCont').value;IMP.ses=+$('#impSes').value;impGuardarConf();impVista();
+  IMP.ancho=a>0?a:IMP.ancho;IMP.alto=h>0?h:IMP.alto;IMP.papel=$('#impPapel').value;IMP.dpi=+$('#impDpi').value;IMP.cont=$('#impCont').value;IMP.ses=+$('#impSes').value;IMP.grosor=+$('#impGros').value;impGuardarConf();impVista();
 }
 function impVista(){
   const P=impPlan(),cv=$('#impPrev'),x=cv.getContext('2d'),W=cv.width,H=cv.height;
   const totW=P.cols===1?Math.max(IMP.ancho,P.aw):IMP.ancho,totH=P.rows===1?Math.max(IMP.alto,P.ah):IMP.alto;
   const k=Math.min((W-20)/totW,(H-20)/totH),ox=(W-totW*k)/2,oy=(H-totH*k)/2;
   x.fillStyle='#202328';x.fillRect(0,0,W,H);
-  const src=lienzoTemp('impMini',S.W,S.H),sx=src.getContext('2d'),im=sx.createImageData(S.W,S.H),d=im.data;
-  for(let i=0,j=0;i<S.gris.length;i++,j+=4){d[j]=d[j+1]=d[j+2]=S.gris[i];d[j+3]=255;}sx.putImageData(im,0,0);
-  const dx=ox+(totW-IMP.ancho)/2*k,dy=oy+(totH-IMP.alto)/2*k;x.drawImage(src,dx,dy,IMP.ancho*k,IMP.alto*k);
+  const clave=IMP.cont+':'+IMP.ses+':'+(S.proyDefN||0)+':'+(S.edits||[]).length;
+  if(!IMP.fuenteVista||IMP.fuenteClave!==clave){IMP.fuenteVista=impFuente();IMP.fuenteClave=clave;}
+  const src=IMP.fuenteVista;x.fillStyle='#fff';
+  const dx=ox+(totW-IMP.ancho)/2*k,dy=oy+(totH-IMP.alto)/2*k;x.fillRect(ox,oy,totW*k,totH*k);x.drawImage(src,dx,dy,IMP.ancho*k,IMP.alto*k);
   const stepX=P.aw-IMP.traslape,stepY=P.ah-IMP.traslape;
   x.lineWidth=2;
   for(let r=0;r<P.rows;r++)for(let c=0;c<P.cols;c++){
@@ -3914,7 +3926,7 @@ function impHacer(modo){
   }catch(e){$('#impEstado').textContent='⚠ No se pudo: '+(e&&e.message||e)+'. Prueba con calidad 203 dpi o un tamaño menor.';logD('📏 '+e);}});
 }
 ['#impAncho','#impAlto'].forEach(id=>$(id).addEventListener('input',()=>impLeer(id==='#impAncho'?'ancho':'alto')));
-['#impPapel','#impDpi','#impCont','#impSes'].forEach(id=>$(id).addEventListener('change',()=>impLeer()));
+['#impPapel','#impDpi','#impCont','#impSes','#impGros'].forEach(id=>$(id).addEventListener('change',()=>impLeer()));
 $('#impPdf').onclick=()=>impHacer('pdf');$('#impPng').onclick=()=>impHacer('png');
 $('#impCerrar').onclick=()=>$('#menuT').classList.add('hide');
 $('#menuT').onclick=e=>{if(e.target.id==='menuT')$('#menuT').classList.add('hide');};
@@ -4158,6 +4170,83 @@ function mockResultados(){
 }
 $('#mockFlujoCerrar').onclick=()=>$('#mockFlujoP').classList.add('hide');
 {const atras=window.onNativeBack;window.onNativeBack=()=>{if(!$('#relEd').classList.contains('hide')){$('#relEd').classList.add('hide');return true;}return atras();};}
+
+/* ---------- 📐 Foto de la zona con medidas: el diseño sobre el cuerpo, a escala real, con las hojas encima ---------- */
+// 1) Tomas o cargas la foto de la espalda/brazo/pierna. 2) Pones la regla amarilla sobre algo que mediste con
+// cinta métrica (por ejemplo de hombro a hombro) y escribes cuántos cm mide. 3) Colocas y agrandas el diseño:
+// la app te dice cuánto mide en cm y dibuja encima las hojas en las que se va a dividir.
+const ZON={foto:null,dis:null,x:0,y:0,s:1,r:0,ref:null,cm:40,g:null,arr:null};
+function zonAbrir(){
+  if(!S.gris)return;$('#menuT').classList.add('hide');$('#zonEd').classList.remove('hide');
+  ZON.dis=impFuente();if(!ZON.foto)$('#zonArch').click();else zonPintar();
+}
+function zonPxCm(){if(!ZON.ref)return 0;const [a,b]=ZON.ref;return Math.hypot(b[0]-a[0],b[1]-a[1])/Math.max(.1,ZON.cm);}
+function zonMedida(){const k=zonPxCm();if(!k)return null;return {w:S.W*ZON.s/k,h:S.H*ZON.s/k};}
+function zonPintar(){
+  const cv=$('#zonCv'),box=cv.parentElement,d=devicePixelRatio||1,W=box.clientWidth,H=box.clientHeight;
+  if(cv.width!==Math.round(W*d)||cv.height!==Math.round(H*d)){cv.width=Math.round(W*d);cv.height=Math.round(H*d);cv.style.width=W+'px';cv.style.height=H+'px';}
+  const x=cv.getContext('2d');x.setTransform(d,0,0,d,0,0);x.fillStyle='#111';x.fillRect(0,0,W,H);if(!ZON.foto)return;
+  const f=ZON.foto,k=Math.min(W/f.naturalWidth,H/f.naturalHeight),fx=(W-f.naturalWidth*k)/2,fy=(H-f.naturalHeight*k)/2;ZON.g={k,fx,fy};
+  x.drawImage(f,fx,fy,f.naturalWidth*k,f.naturalHeight*k);
+  // diseño
+  x.save();x.translate(fx+ZON.x*k,fy+ZON.y*k);x.rotate(ZON.r);const s=ZON.s*k,dw=S.W*s,dh=S.H*s;
+  x.globalAlpha=.8;x.globalCompositeOperation='multiply';x.drawImage(ZON.dis,-dw/2,-dh/2,dw,dh);x.globalCompositeOperation='source-over';x.globalAlpha=1;
+  // hojas encima del diseño
+  const m=zonMedida();
+  if(m){
+    IMP.ancho=+m.w.toFixed(1);IMP.alto=+m.h.toFixed(1);const P=impPlan(),pc=dw/m.w; // px de pantalla por cm
+    const stepX=P.aw-IMP.traslape,stepY=P.ah-IMP.traslape,totW=P.cols===1?Math.max(m.w,P.aw):m.w,totH=P.rows===1?Math.max(m.h,P.ah):m.h;
+    x.lineWidth=2;x.strokeStyle='#ffd54f';x.fillStyle='#ffd54f';x.font='bold 15px system-ui';
+    for(let r=0;r<P.rows;r++)for(let c=0;c<P.cols;c++){
+      const px=(-totW/2+(P.cols===1?0:c*stepX))*pc,py=(-totH/2+(P.rows===1?0:r*stepY))*pc;
+      x.setLineDash([8,6]);x.strokeRect(px,py,P.aw*pc,P.ah*pc);x.setLineDash([]);x.fillText(String(r*P.cols+c+1),px+6,py+18);}
+    $('#zonInfo').innerHTML=`Diseño: <b>${m.w.toFixed(1)} × ${m.h.toFixed(1)} cm</b> · <b>${P.total} hoja${P.total>1?'s':''}</b> ${PAPEL[IMP.papel][2]}${P.total>1?` (${P.cols}×${P.rows}, ${P.acostada?'acostada':'de pie'})`:''}`;
+  }else $('#zonInfo').innerHTML='Primero pon la regla amarilla sobre algo que mediste y escribe cuántos cm mide.';
+  x.restore();
+  // regla de referencia
+  if(ZON.ref){const [a,b]=ZON.ref.map(p=>[fx+p[0]*k,fy+p[1]*k]);
+    x.strokeStyle='#ffeb3b';x.lineWidth=4;x.beginPath();x.moveTo(a[0],a[1]);x.lineTo(b[0],b[1]);x.stroke();
+    [a,b].forEach(p=>{x.fillStyle='#ffeb3b';x.beginPath();x.arc(p[0],p[1],13,0,7);x.fill();x.fillStyle='#111';x.beginPath();x.arc(p[0],p[1],4,0,7);x.fill();});
+    const mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;x.fillStyle='#000a';x.fillRect(mx-36,my-30,72,24);x.fillStyle='#ffeb3b';x.font='bold 15px system-ui';x.textAlign='center';x.textBaseline='middle';x.fillText(ZON.cm+' cm',mx,my-18);x.textAlign='left';x.textBaseline='alphabetic';}
+}
+{const cv=$('#zonCv'),pts=new Map();let ini=null;
+  const est=()=>{const p=[...pts.values()],n=p.length;if(!n)return null;const cx=p.reduce((s,q)=>s+q.x,0)/n,cy=p.reduce((s,q)=>s+q.y,0)/n;
+    return {n,cx,cy,d:n>1?Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y):0,a:n>1?Math.atan2(p[1].y-p[0].y,p[1].x-p[0].x):0};};
+  const aImg=(cx,cy)=>{const r=cv.getBoundingClientRect(),g=ZON.g;return [(cx-r.left-g.fx)/g.k,(cy-r.top-g.fy)/g.k];};
+  cv.addEventListener('pointerdown',e=>{if(!ZON.g)return;cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(pts.size===1&&ZON.ref){const p=aImg(e.clientX,e.clientY),tol=26/ZON.g.k;const i=ZON.ref.findIndex(q=>Math.hypot(q[0]-p[0],q[1]-p[1])<tol);ZON.arr=i>=0?i:null;}else ZON.arr=null;
+    ini={e:est(),z:{...ZON}};});
+  cv.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId)||!ZON.g)return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(ZON.arr!=null&&pts.size===1){ZON.ref[ZON.arr]=aImg(e.clientX,e.clientY);zonPintar();return;}
+    const a=est();if(!ini||a.n!==ini.e.n){ini={e:a,z:{...ZON}};return;}const k=ZON.g.k;
+    ZON.x=ini.z.x+(a.cx-ini.e.cx)/k;ZON.y=ini.z.y+(a.cy-ini.e.cy)/k;
+    if(a.n>1&&ini.e.d>0){ZON.s=Math.max(.01,ini.z.s*a.d/ini.e.d);ZON.r=ini.z.r+(a.a-ini.e.a);}zonPintar();});
+  const fin=e=>{pts.delete(e.pointerId);ZON.arr=null;ini=pts.size?{e:est(),z:{...ZON}}:null;};
+  cv.addEventListener('pointerup',fin);cv.addEventListener('pointercancel',fin);
+  cv.addEventListener('wheel',e=>{e.preventDefault();ZON.s*=e.deltaY<0?1.06:1/1.06;zonPintar();},{passive:false});
+  new ResizeObserver(()=>{if(!$('#zonEd').classList.contains('hide'))zonPintar();}).observe(cv.parentElement);}
+$('#zonArch').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>iaImg(r.result).then(im=>{
+  ZON.foto=im;const W=im.naturalWidth,H=im.naturalHeight;ZON.x=W/2;ZON.y=H/2;ZON.s=Math.min(W/S.W,H/S.H)*.5;ZON.r=0;
+  ZON.ref=[[W*.2,H*.12],[W*.8,H*.12]];zonPintar();});r.readAsDataURL(f);e.target.value='';};
+$('#zonFoto').onclick=()=>$('#zonArch').click();
+$('#zonCm').oninput=e=>{const v=parseFloat(e.target.value);if(v>0){ZON.cm=v;zonPintar();}};
+$('#zonUsar').onclick=()=>{const m=zonMedida();if(!m){aviso('Primero pon la regla sobre algo que mediste y escribe sus cm',2500);return;}
+  $('#zonEd').classList.add('hide');IMP.ancho=+m.w.toFixed(1);IMP.alto=+m.h.toFixed(1);
+  impAbrirCon(IMP.ancho,IMP.alto);aviso(`Medida tomada de la foto: ${IMP.ancho} × ${IMP.alto} cm`,2500);};
+$('#zonCerrar').onclick=()=>{$('#zonEd').classList.add('hide');$('#menuT').classList.remove('hide');};
+$('#impZonaFoto').onclick=zonAbrir;
+function impAbrirCon(w,h){impAbrir();$('#impAncho').value=w;$('#impAlto').value=h;$('#impProp').checked=false;impLeer();$('#impProp').checked=true;}
+{const atras=window.onNativeBack;window.onNativeBack=()=>{if(!$('#zonEd').classList.contains('hide')){$('#zonCerrar').click();return true;}return atras();};}
+
+/* ---------- 🎞 Hoja de ángulos y luces: una sola imagen con 9 vistas (3 ángulos × 3 luces) ---------- */
+$('#iaHojaB').onclick=()=>{
+  const capa=IAE.capas&&IAE.capasDe===IAE.sel&&IAE.capaVer!=null?IAE.capas[IAE.capaVer]:null;
+  const quien=capa?`the ${capa.nombre}`:'the main subject of this design';
+  $('#iaGeneral').value=`Create a 3×3 reference sheet of ${quien} on a plain white background, keeping the exact same character, face, details and drawing style in every panel. Columns (camera angle): front view, three-quarter view, side profile. Rows (lighting): soft light from above, hard side light from the left, dramatic backlight / rim light. Thin white gutters between panels, no text, no labels.`;
+  IAE.zonas=[];iaPintarZonas();iaPintar();
+  aviso('Listo el pedido de la hoja de 9 vistas. Toca ✨ Generar (cobra 1 imagen) o 📋 Gratis para pegarlo en Gemini.',4500);
+  $('#iaGeneral').scrollIntoView({behavior:'smooth',block:'center'});
+};
 </script>
 </body>
 </html>
