@@ -121,9 +121,9 @@ body.inmersivo #bPantalla{opacity:.55}
 .dsel{flex:1;background:var(--bg);color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit;font-size:13px;min-width:0}
 .nivel{flex:1;height:14px;background:var(--bg);border-radius:7px;overflow:hidden}
 .nivel i{display:block;height:100%;width:0;background:#3ecf8e;transition:width .1s}
-#menuG,#menuE,#menuP,#menuV,#menuL,#menuD{position:absolute;inset:0;background:#0009;display:flex;align-items:flex-end;z-index:5}
-#menuG .hoja,#menuE .hoja,#menuP .hoja,#menuV .hoja,#menuL .hoja,#menuD .hoja{width:100%;background:var(--panel);border-radius:18px 18px 0 0;padding:16px;display:flex;flex-direction:column;gap:10px}
-#menuG .ht,#menuE .ht,#menuP .ht,#menuV .ht,#menuL .ht,#menuD .ht{font-weight:600;margin-bottom:2px}
+#menuG,#menuE,#menuP,#menuV,#menuL,#menuD,#menuT{position:absolute;inset:0;background:#0009;display:flex;align-items:flex-end;z-index:5}
+#menuG .hoja,#menuE .hoja,#menuP .hoja,#menuV .hoja,#menuL .hoja,#menuD .hoja,#menuT .hoja{width:100%;background:var(--panel);border-radius:18px 18px 0 0;padding:16px;display:flex;flex-direction:column;gap:10px}
+#menuG .ht,#menuE .ht,#menuP .ht,#menuV .ht,#menuL .ht,#menuD .ht,#menuT .ht{font-weight:600;margin-bottom:2px}
 #menuG button,#menuE button{text-align:left;font-weight:600}
 #menuG small,#menuE small{display:block;font-weight:400;color:var(--mut);font-size:13px;margin-top:2px}
 
@@ -153,6 +153,14 @@ body.inmersivo #bPantalla{opacity:.55}
 .iaV{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px;font-size:11px}
 .iaV img{width:84px;height:84px;object-fit:cover;border-radius:6px;background:#fff}
 @media (orientation:portrait){.iaCuerpo{flex-direction:column}.iaLado{width:auto;max-width:none;max-height:46vh;border-left:0;border-top:1px solid var(--line)}}
+
+.pant{position:fixed;inset:0;background:var(--bg);z-index:30;display:flex;flex-direction:column}
+.pantCuerpo{flex:1;display:flex;min-height:0}
+.pantBarra{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:10px 12px;border-top:1px solid var(--line);background:var(--panel)}
+#sesNums button{border-width:2px}
+#menuT .hoja,#menuE .hoja{max-height:92vh;overflow-y:auto}#menuT input[type=number],#menuT select{width:100%;margin-top:4px;background:var(--bg);color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:8px;font:14px system-ui;box-sizing:border-box}
+#impZonas button{flex:1 1 30%}
+#mockCv,#sesCv{position:absolute;inset:0;touch-action:none}
 </style>
 </head>
 <body>
@@ -613,7 +621,40 @@ body.inmersivo #bPantalla{opacity:.55}
     <button class="big" data-op="junto">Capas marcadas en una sola hoja<small>Con la tinta elegida: fondo blanco + versión transparente</small></button>
     <button class="big" data-op="separado">Cada capa por separado<small>Líneas del dibujo y cada sombra en PNG transparentes alineados, para apilar en Procreate</small></button>
     <button class="big" data-op="todo">Las dos</button>
+    <button class="big" id="bTamReal">📏 Tamaño real y formatos grandes<small>Dices cuántos cm mide (o la zona: espalda, brazo, pierna) y sale exacto; si no cabe, lo divide en hojas con marcas de unión</small></button>
+    <button class="big" id="bSes">🗓 Dividir por sesiones<small>Pintas qué parte va en cada sesión y sacas el esténcil de cada una</small></button>
+    <button class="big" id="bMock">🧍 Probar sobre el cuerpo<small>El diseño encima de una foto del cliente para ver cómo encaja</small></button>
   </div>
+</div>
+<div id="menuT" class="hide menu">
+  <div class="hoja">
+    <div class="ht">📏 Tamaño real</div>
+    <div class="fila"><label class="nota" style="margin:0;flex:1">Ancho (cm)<input id="impAncho" type="number" step="0.1" min="1"></label><label class="nota" style="margin:0;flex:1">Alto (cm)<input id="impAlto" type="number" step="0.1" min="1"></label></div>
+    <label class="nota" style="margin:0;display:flex;gap:8px;align-items:center"><input type="checkbox" id="impProp" checked> Mantener proporción del diseño</label>
+    <div class="nota" style="margin:0">O elige la zona (ajusta el diseño para que quepa):</div>
+    <div class="fila" id="impZonas" style="flex-wrap:wrap"><button data-z="7x16">Antebrazo</button><button data-z="12x30">Brazo completo</button><button data-z="15x22">Muslo</button><button data-z="16x70">Pierna completa</button><button data-z="38x50">Espalda</button><button data-z="30x30">Pecho</button></div>
+    <div class="fila"><label class="nota" style="margin:0;flex:1">Papel<select id="impPapel"><option value="oficio">Oficio (8.5×14 in)</option><option value="carta">Carta (8.5×11 in)</option><option value="a4">A4</option></select></label>
+      <label class="nota" style="margin:0;flex:1">Calidad<select id="impDpi"><option value="203">203 dpi (térmica)</option><option value="300">300 dpi</option></select></label></div>
+    <div class="fila"><label class="nota" style="margin:0;flex:1">Qué imprimir<select id="impCont"><option value="termica">Esténcil térmica (negro puro)</option><option value="capas">Capas marcadas</option><option value="original">Diseño original en gris</option></select></label>
+      <label class="nota" style="margin:0;flex:1">Sesión<select id="impSes"></select></label></div>
+    <canvas id="impPrev" width="520" height="300" style="width:100%;border-radius:10px"></canvas>
+    <div class="nota" id="impInfo" style="margin:0"></div>
+    <div class="fila"><button id="impPdf" class="on" style="flex:2">🖨 PDF para imprimir</button><button id="impPng" style="flex:1">Hojas PNG</button><button id="impCerrar">✕</button></div>
+  </div>
+</div>
+<div id="mockEd" class="hide pant">
+  <div class="iaTop"><b>🧍 Probar sobre el cuerpo</b><span class="nota" style="margin:0;flex:1">Un dedo mueve · dos dedos agrandan y giran</span><button id="mockCerrar">✕</button></div>
+  <div class="pantCuerpo"><div class="iaLienzo"><canvas id="mockCv"></canvas></div></div>
+  <div class="pantBarra"><button id="mockFoto">📷 Foto del cliente</button><span class="fila" id="mockModo"><button data-m="tatuaje" class="on">Como tatuaje</button><button data-m="estencil">Como esténcil</button></span>
+    <button id="mockEsp">⇋ Espejo</button><label class="nota" style="margin:0;display:flex;gap:6px;align-items:center">Opacidad<input type="range" id="mockOp" min="20" max="100" value="85"></label><button id="mockGuardar" class="on">💾 Guardar</button>
+    <input type="file" id="mockArch" accept="image/*" class="hide"></div>
+</div>
+<div id="sesEd" class="hide pant">
+  <div class="iaTop"><b>🗓 Dividir por sesiones</b><span class="nota" style="margin:0;flex:1">Elige la sesión y pinta encima de lo que harás en ella</span><button id="sesCerrar">✕</button></div>
+  <div class="pantCuerpo"><div class="iaLienzo"><canvas id="sesCv"></canvas></div></div>
+  <div class="pantBarra"><span class="fila" id="sesNums"><button data-n="1" class="on">Sesión 1</button><button data-n="2">Sesión 2</button><button data-n="3">Sesión 3</button><button data-n="4">Sesión 4</button></span>
+    <button id="sesBorrarB">🧽 Borrar</button><label class="nota" style="margin:0;display:flex;gap:6px;align-items:center">Pincel<input type="range" id="sesTam" min="15" max="160" value="60"></label>
+    <button id="sesGuardar" class="on">💾 Esténcil de cada sesión</button><button id="sesImprimir">📏 Imprimir una sesión</button></div>
 </div>
 
 <script>
@@ -2954,7 +2995,7 @@ function proyHuella(){
   const G=S.gem;
   return JSON.stringify([fotoEstado(),S.N,S.rep,S.piel,S.cortes,S.cortesManual,(S.huecos||[]).length,(S.edits||[]).length,
     (S.edits||[]).reduce((n,e)=>n+e.pts.length,0),S.ayuda,PROMPT_ACTUAL.length,S.W,S.H,
-    G?[G.cx,G.cy,G.s,G.r,G.fx,(S.defHist||[]).length,S.defSucio]:0,S.proyDefN||0]);
+    G?[G.cx,G.cy,G.s,G.r,G.fx,(S.defHist||[]).length,S.defSucio]:0,S.proyDefN||0,typeof SES!=='undefined'?SES.cambios||0:0]);
 }
 function guardarProyecto(silencio){
   if(!S.gris)return false;
@@ -2964,6 +3005,7 @@ function guardarProyecto(silencio){
     tolFondo:S.tolFondo,N:S.N,rep:S.rep,piel:S.piel,cortes:S.cortes.slice(),cortesManual:S.cortesManual,
     huecos:(S.huecos||[]).slice(),edits:S.edits||[],foto:fotoEstado(),ayuda:S.ayuda,
     prompt:PROMPT_ACTUAL===PROMPT_GEMINI?'':PROMPT_ACTUAL,desc:($('#txtDescP').value||''),
+    ses:(typeof SES!=='undefined'&&SES.clave===(S.proyId||'x')+':'+S.W+'x'+S.H)?SES.masks.map(m=>m?m.toDataURL('image/png'):''):[],
     gem:G?{cv:lienzoAPng(G.cv),orig:G.cvOrig?lienzoAPng(G.cvOrig):'',w:G.w,h:G.h,cx:G.cx,cy:G.cy,s:G.s,r:G.r,fx:!!G.fx,ini:G.ini}:null};
   const meta={id:p.id,nombre:p.nombre,fecha:p.fecha};
   let ok=false;try{ok=proyEscribir(p.id,JSON.stringify(p),meta);}catch(e){logD('💾 '+e);}
@@ -2998,6 +3040,8 @@ function abrirProyecto(id){
         $('#bPersonalizar').textContent=p.prompt?'✨ Personalizar otra vez':'✨ Personalizar para esta imagen';
         S.fusion=null;S.lineas=null;S.lineasCv=null;
         if(p.foto){try{volverEstado(p.foto);}catch(e){logD('💾 vista: '+e);}}
+        if(p.ses&&p.ses.some(Boolean)){SES.clave=(S.proyId||'x')+':'+S.W+'x'+S.H;SES.masks=[];
+          p.ses.forEach((u,i)=>{if(!u)return;const c=document.createElement('canvas');c.width=S.W;c.height=S.H;SES.masks[i]=c;iaImg(u).then(im=>c.getContext('2d').drawImage(im,0,0));});}
         PROY.ultimaHuella=proyHuella();
         try{localStorage.setItem('proyUltimo',p.id);}catch(_){}
         aviso('Proyecto "'+S.nombre+'" abierto tal como lo guardaste',2500);
@@ -3696,6 +3740,239 @@ function iaPromptBase(instr){
 }
 $$('#iaDirs button').forEach(b=>b.onclick=()=>{IA_DIR_SEL=b.dataset.d;$$('#iaDirs button').forEach(x=>x.classList.toggle('on',x===b));});
 $('#iaAngB').onclick=iaAngulo;
+
+/* ---------- 📏 Tamaño real, hojas para formatos grandes, 🧍 probar sobre el cuerpo y 🗓 sesiones ---------- */
+const PAPEL={oficio:[21.59,35.56,'Oficio (8.5×14 in)'],carta:[21.59,27.94,'Carta (8.5×11 in)'],a4:[21.0,29.7,'A4']};
+const IMP={ancho:0,alto:0,papel:'oficio',dpi:300,margen:.6,traslape:1.5,cont:'termica',ses:0};
+try{Object.assign(IMP,JSON.parse(localStorage.getItem('impConf')||'{}'));}catch(_){}
+function impGuardarConf(){try{localStorage.setItem('impConf',JSON.stringify({papel:IMP.papel,dpi:IMP.dpi,margen:IMP.margen,traslape:IMP.traslape,cont:IMP.cont}));}catch(_){}}
+// ---- qué se imprime ----
+function impFuente(){
+  let c;
+  if(IMP.cont==='termica')c=lienzoEstencil(-1,true,true);
+  else if(IMP.cont==='capas')c=lienzoEstencil(-1,true);
+  else{c=document.createElement('canvas');c.width=S.W;c.height=S.H;const x=c.getContext('2d'),im=x.createImageData(S.W,S.H),d=im.data;
+    for(let i=0,j=0;i<S.gris.length;i++,j+=4){d[j]=d[j+1]=d[j+2]=S.gris[i];d[j+3]=255;}x.putImageData(im,0,0);}
+  if(IMP.ses>0&&SES.masks[IMP.ses-1]){ // solo lo de esa sesión; el resto en blanco
+    const x=c.getContext('2d'),m=document.createElement('canvas');m.width=S.W;m.height=S.H;const mx=m.getContext('2d');
+    mx.fillStyle='#fff';mx.fillRect(0,0,S.W,S.H);mx.globalCompositeOperation='destination-out';mx.drawImage(SES.masks[IMP.ses-1],0,0);
+    x.drawImage(m,0,0);
+  }
+  return c;
+}
+// ---- cálculo de hojas: prueba la hoja de pie y acostada y elige la que use menos ----
+function impPlan(){
+  const [pw0,ph0]=PAPEL[IMP.papel],W=IMP.ancho,H=IMP.alto,m=IMP.margen,ov=IMP.traslape;
+  const prueba=(pw,ph,acostada)=>{const aw=pw-2*m,ah=ph-2*m;
+    const n=(L,A)=>L<=A?1:Math.ceil((L-ov)/(A-ov));const cols=n(W,aw),rows=n(H,ah);
+    return {cols,rows,total:cols*rows,pw,ph,aw,ah,acostada};};
+  const a=prueba(pw0,ph0,false),b=prueba(ph0,pw0,true);
+  return b.total<a.total?b:a;
+}
+// ---- una hoja: la parte del diseño que le toca, a tamaño real, con marcas de unión ----
+function impHoja(src,P,r,c){
+  const dpc=IMP.dpi/2.54,Wp=Math.round(P.pw*dpc),Hp=Math.round(P.ph*dpc);
+  const cv=document.createElement('canvas');cv.width=Wp;cv.height=Hp;const x=cv.getContext('2d');
+  x.fillStyle='#fff';x.fillRect(0,0,Wp,Hp);
+  const stepX=P.aw-IMP.traslape,stepY=P.ah-IMP.traslape;
+  // posición de esta hoja dentro del diseño (cm). Centra el diseño si cabe en una sola fila/columna
+  const ox=P.cols===1?(IMP.ancho-P.aw)/2:c*stepX,oy=P.rows===1?(IMP.alto-P.ah)/2:r*stepY;
+  const sx=src.width/IMP.ancho,sy=src.height/IMP.alto; // px de la fuente por cm
+  x.save();x.beginPath();x.rect(IMP.margen*dpc,IMP.margen*dpc,P.aw*dpc,P.ah*dpc);x.clip();
+  x.imageSmoothingQuality='high';
+  x.drawImage(src,ox*sx,oy*sy,P.aw*sx,P.ah*sy,IMP.margen*dpc,IMP.margen*dpc,P.aw*dpc,P.ah*dpc);
+  x.restore();
+  if(IMP.cont==='termica'){ // negro puro para la térmica
+    const id=x.getImageData(0,0,Wp,Hp),d=id.data;for(let i=0;i<d.length;i+=4){const v=d[i]<160?0:255;d[i]=d[i+1]=d[i+2]=v;}x.putImageData(id,0,0);}
+  const tot=P.cols*P.rows,u=dpc,m=IMP.margen*dpc;
+  x.strokeStyle='#000';x.fillStyle='#000';x.lineWidth=Math.max(2,u*.03);
+  if(tot>1){
+    // marcas de unión: cruces en los bordes que se traslapan + líneas punteadas del traslape
+    const cruz=(px,py)=>{x.beginPath();x.moveTo(px-u*.4,py);x.lineTo(px+u*.4,py);x.moveTo(px,py-u*.4);x.lineTo(px,py+u*.4);x.stroke();x.beginPath();x.arc(px,py,u*.18,0,7);x.stroke();};
+    const L=m,R=m+P.aw*u,T=m,B=m+P.ah*u,o=IMP.traslape*u;
+    x.setLineDash([u*.25,u*.2]);
+    if(c<P.cols-1){x.beginPath();x.moveTo(R-o,T);x.lineTo(R-o,B);x.stroke();}
+    if(r<P.rows-1){x.beginPath();x.moveTo(L,B-o);x.lineTo(R,B-o);x.stroke();}
+    if(c>0){x.beginPath();x.moveTo(L+o,T);x.lineTo(L+o,B);x.stroke();}
+    if(r>0){x.beginPath();x.moveTo(L,T+o);x.lineTo(R,T+o);x.stroke();}
+    x.setLineDash([]);
+    if(c<P.cols-1){cruz(R-o/2,T+u*1.2);cruz(R-o/2,B-u*1.2);}
+    if(c>0){cruz(L+o/2,T+u*1.2);cruz(L+o/2,B-u*1.2);}
+    if(r<P.rows-1){cruz(L+u*1.2,B-o/2);cruz(R-u*1.2,B-o/2);}
+    if(r>0){cruz(L+u*1.2,T+o/2);cruz(R-u*1.2,T+o/2);}
+  }
+  // etiqueta y regla de 5 cm para verificar que imprimió a escala 100%
+  x.font=`${Math.round(u*.32)}px sans-serif`;x.textBaseline='middle';
+  const n=r*P.cols+c+1;
+  x.fillText(`${S.nombre||'diseño'} · hoja ${n}/${tot}${tot>1?` · fila ${r+1}, columna ${c+1}`:''} · ${IMP.ancho.toFixed(1)}×${IMP.alto.toFixed(1)} cm`,m,m/2);
+  const y=Hp-m/2;x.beginPath();x.moveTo(m,y);x.lineTo(m+5*u,y);for(let i=0;i<=5;i++){x.moveTo(m+i*u,y-u*.12);x.lineTo(m+i*u,y+u*.12);}x.stroke();
+  x.fillText('5 cm: mídelo para verificar la escala',m+5.3*u,y);
+  return cv;
+}
+// ---- PDF sencillo con una imagen JPG por hoja, al tamaño exacto del papel ----
+function impPDF(hojas,P){
+  const enc=s=>new TextEncoder().encode(s),partes=[],ofs=[];let pos=0;
+  const add=b=>{partes.push(b);pos+=b.length;};
+  const obj=(n,cuerpo,stream)=>{ofs[n]=pos;add(enc(`${n} 0 obj\n${cuerpo}\n`));if(stream){add(enc('stream\n'));add(stream);add(enc('\nendstream\n'));}add(enc('endobj\n'));};
+  add(enc('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n'));
+  const N=hojas.length,ptW=P.pw/2.54*72,ptH=P.ph/2.54*72,kids=[];
+  for(let i=0;i<N;i++)kids.push(`${3+i*3} 0 R`);
+  obj(1,'<< /Type /Catalog /Pages 2 0 R >>');
+  obj(2,`<< /Type /Pages /Kids [${kids.join(' ')}] /Count ${N} >>`);
+  hojas.forEach((cv,i)=>{
+    const p=3+i*3,jpg=Uint8Array.from(atob(cv.toDataURL('image/jpeg',.92).split(',')[1]),ch=>ch.charCodeAt(0));
+    const cs=enc(`q ${ptW.toFixed(2)} 0 0 ${ptH.toFixed(2)} 0 0 cm /Im${i} Do Q`);
+    obj(p,`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${ptW.toFixed(2)} ${ptH.toFixed(2)}] /Resources << /XObject << /Im${i} ${p+2} 0 R >> >> /Contents ${p+1} 0 R >>`);
+    obj(p+1,`<< /Length ${cs.length} >>`,cs);
+    obj(p+2,`<< /Type /XObject /Subtype /Image /Width ${cv.width} /Height ${cv.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.length} >>`,jpg);
+  });
+  const xref=pos,nobj=3+N*3;let t=`xref\n0 ${nobj}\n0000000000 65535 f \n`;
+  for(let i=1;i<nobj;i++)t+=String(ofs[i]).padStart(10,'0')+' 00000 n \n';
+  add(enc(t+`trailer\n<< /Size ${nobj} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`));
+  const out=new Uint8Array(pos);let o=0;partes.forEach(b=>{out.set(b,o);o+=b.length;});return out;
+}
+// ---- ventana ----
+function impAbrir(){
+  if(!S.gris)return;
+  const asp=S.W/S.H;
+  if(!IMP.alto||IMP.clave!==S.proyId+':'+S.W+'x'+S.H){IMP.clave=S.proyId+':'+S.W+'x'+S.H;IMP.alto=18;IMP.ancho=+(18*asp).toFixed(1);}
+  $('#impAlto').value=IMP.alto;$('#impAncho').value=IMP.ancho;$('#impPapel').value=IMP.papel;$('#impDpi').value=IMP.dpi;$('#impCont').value=IMP.cont;
+  $('#impSes').innerHTML='<option value="0">Todo el diseño</option>'+SES.masks.map((m,i)=>m?`<option value="${i+1}">Solo sesión ${i+1}</option>`:'').join('');$('#impSes').value=String(IMP.ses||0);
+  $('#menuT').classList.remove('hide');impVista();
+}
+function impLeer(cual){
+  const asp=S.W/S.H;let a=parseFloat($('#impAncho').value),h=parseFloat($('#impAlto').value);
+  if($('#impProp').checked){if(cual==='ancho'&&a>0){h=+(a/asp).toFixed(1);$('#impAlto').value=h;}if(cual==='alto'&&h>0){a=+(h*asp).toFixed(1);$('#impAncho').value=a;}}
+  IMP.ancho=a>0?a:IMP.ancho;IMP.alto=h>0?h:IMP.alto;IMP.papel=$('#impPapel').value;IMP.dpi=+$('#impDpi').value;IMP.cont=$('#impCont').value;IMP.ses=+$('#impSes').value;impGuardarConf();impVista();
+}
+function impVista(){
+  const P=impPlan(),cv=$('#impPrev'),x=cv.getContext('2d'),W=cv.width,H=cv.height;
+  const totW=P.cols===1?Math.max(IMP.ancho,P.aw):IMP.ancho,totH=P.rows===1?Math.max(IMP.alto,P.ah):IMP.alto;
+  const k=Math.min((W-20)/totW,(H-20)/totH),ox=(W-totW*k)/2,oy=(H-totH*k)/2;
+  x.fillStyle='#202328';x.fillRect(0,0,W,H);
+  const src=lienzoTemp('impMini',S.W,S.H),sx=src.getContext('2d'),im=sx.createImageData(S.W,S.H),d=im.data;
+  for(let i=0,j=0;i<S.gris.length;i++,j+=4){d[j]=d[j+1]=d[j+2]=S.gris[i];d[j+3]=255;}sx.putImageData(im,0,0);
+  const dx=ox+(totW-IMP.ancho)/2*k,dy=oy+(totH-IMP.alto)/2*k;x.drawImage(src,dx,dy,IMP.ancho*k,IMP.alto*k);
+  const stepX=P.aw-IMP.traslape,stepY=P.ah-IMP.traslape;
+  x.lineWidth=2;
+  for(let r=0;r<P.rows;r++)for(let c=0;c<P.cols;c++){
+    const px=P.cols===1?ox:ox+c*stepX*k,py=P.rows===1?oy:oy+r*stepY*k;
+    x.strokeStyle='#c9a46a';x.strokeRect(px,py,P.aw*k,P.ah*k);
+    x.fillStyle='#c9a46a';x.font='bold 14px system-ui';x.fillText(String(r*P.cols+c+1),px+6,py+18);}
+  $('#impInfo').innerHTML=`<b>${P.total} hoja${P.total>1?'s':''}</b> ${PAPEL[IMP.papel][2]}${P.total>1?` · ${P.cols} de ancho × ${P.rows} de alto · hoja ${P.acostada?'acostada':'de pie'}`:''}<br>Diseño: ${IMP.ancho.toFixed(1)} × ${IMP.alto.toFixed(1)} cm · traslape ${IMP.traslape} cm entre hojas`;
+}
+function impHacer(modo){
+  impLeer();const P=impPlan();
+  ocupado(()=>{
+    const src=impFuente(),hojas=[];
+    for(let r=0;r<P.rows;r++)for(let c=0;c<P.cols;c++)hojas.push(impHoja(src,P,r,c));
+    const base=`${(S.nombre||'diseño').replace(/[^\w-]+/g,'_')}_${IMP.ancho.toFixed(0)}x${IMP.alto.toFixed(0)}cm${IMP.ses?'_sesion'+IMP.ses:''}`;
+    if(modo==='pdf'){
+      const pdf=impPDF(hojas,P);let b='';for(let i=0;i<pdf.length;i+=8192)b+=String.fromCharCode.apply(null,pdf.subarray(i,i+8192));
+      if(window.Android&&Android.guardarArchivo){Android.guardarArchivo(btoa(b),base+'.pdf','application/pdf');}
+      else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([pdf],{type:'application/pdf'}));a.download=base+'.pdf';document.body.appendChild(a);a.click();a.remove();}
+      aviso(`PDF listo (${hojas.length} hoja${hojas.length>1?'s':''}). Imprímelo al 100% / "tamaño real", sin "ajustar a la página".`,5000);
+    }else{hojas.forEach((h,i)=>guardar(`${base}_hoja${i+1}de${hojas.length}.png`,h));aviso(`${hojas.length} hoja${hojas.length>1?'s':''} guardada${hojas.length>1?'s':''} en Galería › Capas (a ${IMP.dpi} dpi)`,3500);}
+    $('#menuT').classList.add('hide');
+  });
+}
+['#impAncho','#impAlto'].forEach(id=>$(id).addEventListener('input',()=>impLeer(id==='#impAncho'?'ancho':'alto')));
+['#impPapel','#impDpi','#impCont','#impSes'].forEach(id=>$(id).addEventListener('change',()=>impLeer()));
+$('#impPdf').onclick=()=>impHacer('pdf');$('#impPng').onclick=()=>impHacer('png');
+$('#impCerrar').onclick=()=>$('#menuT').classList.add('hide');
+$('#menuT').onclick=e=>{if(e.target.id==='menuT')$('#menuT').classList.add('hide');};
+$$('#impZonas button').forEach(b=>b.onclick=()=>{const [a,h]=b.dataset.z.split('x').map(Number);$('#impProp').checked=true;
+  // ajusta el diseño para que quepa en la zona del cuerpo sin deformarse
+  const asp=S.W/S.H;let w=a,hh=a/asp;if(hh>h){hh=h;w=h*asp;}$('#impAncho').value=w.toFixed(1);$('#impAlto').value=hh.toFixed(1);impLeer();});
+
+/* ---------- 🧍 Probar sobre el cuerpo: el diseño encima de una foto del cliente ---------- */
+const MOCK={foto:null,dis:null,x:0,y:0,s:1,r:0,op:.85,modo:'tatuaje'};
+function mockAbrir(){if(!S.gris)return;$('#mockEd').classList.remove('hide');mockDiseno();if(!MOCK.foto)$('#mockArch').click();else mockPintar();}
+function mockDiseno(){
+  // tatuaje: el gris del diseño con el blanco transparente (se multiplica sobre la piel); esténcil: líneas moradas
+  const c=document.createElement('canvas');c.width=S.W;c.height=S.H;const x=c.getContext('2d');
+  if(MOCK.modo==='estencil'){x.drawImage(lienzoEstencil(-1,false),0,0);}
+  else{const im=x.createImageData(S.W,S.H),d=im.data;for(let i=0,j=0;i<S.gris.length;i++,j+=4){const g=S.gris[i];d[j]=d[j+1]=d[j+2]=g*.35;d[j+3]=Math.max(0,255-g)*1.05;}x.putImageData(im,0,0);}
+  MOCK.dis=c;
+}
+function mockPintar(){
+  const cv=$('#mockCv'),box=cv.parentElement,d=devicePixelRatio||1,W=box.clientWidth,H=box.clientHeight;
+  cv.width=W*d;cv.height=H*d;cv.style.width=W+'px';cv.style.height=H+'px';const x=cv.getContext('2d');x.setTransform(d,0,0,d,0,0);
+  x.fillStyle='#111';x.fillRect(0,0,W,H);if(!MOCK.foto)return;
+  const f=MOCK.foto,k=Math.min(W/f.naturalWidth,H/f.naturalHeight),fw=f.naturalWidth*k,fh=f.naturalHeight*k,fx=(W-fw)/2,fy=(H-fh)/2;
+  MOCK.g={k,fx,fy};x.drawImage(f,fx,fy,fw,fh);
+  x.save();x.globalAlpha=MOCK.op;x.globalCompositeOperation=MOCK.modo==='tatuaje'?'multiply':'source-over';
+  x.translate(fx+MOCK.x*k,fy+MOCK.y*k);x.rotate(MOCK.r);const s=MOCK.s*k;x.drawImage(MOCK.dis,-S.W*s/2,-S.H*s/2,S.W*s,S.H*s);x.restore();
+}
+function mockExportar(){
+  const f=MOCK.foto;if(!f)return;const c=document.createElement('canvas');c.width=f.naturalWidth;c.height=f.naturalHeight;const x=c.getContext('2d');x.drawImage(f,0,0);
+  x.globalAlpha=MOCK.op;x.globalCompositeOperation=MOCK.modo==='tatuaje'?'multiply':'source-over';x.translate(MOCK.x,MOCK.y);x.rotate(MOCK.r);
+  x.drawImage(MOCK.dis,-S.W*MOCK.s/2,-S.H*MOCK.s/2,S.W*MOCK.s,S.H*MOCK.s);
+  guardar(`${(S.nombre||'diseño').replace(/[^\w-]+/g,'_')}_sobre_el_cuerpo.png`,c);aviso('Guardada en Galería › Capas',2000);
+}
+{const cv=$('#mockCv'),pts=new Map();let ini=null;
+  const est=()=>{const p=[...pts.values()],n=p.length;if(!n)return null;const cx=p.reduce((s,q)=>s+q.x,0)/n,cy=p.reduce((s,q)=>s+q.y,0)/n;
+    return {n,cx,cy,d:n>1?Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y):0,a:n>1?Math.atan2(p[1].y-p[0].y,p[1].x-p[0].x):0};};
+  cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});ini={e:est(),m:{...MOCK}};});
+  cv.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId)||!MOCK.g)return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});const a=est();if(!ini||a.n!==ini.e.n){ini={e:a,m:{...MOCK}};return;}
+    const k=MOCK.g.k;MOCK.x=ini.m.x+(a.cx-ini.e.cx)/k;MOCK.y=ini.m.y+(a.cy-ini.e.cy)/k;
+    if(a.n>1&&ini.e.d>0){MOCK.s=Math.max(.02,ini.m.s*a.d/ini.e.d);MOCK.r=ini.m.r+(a.a-ini.e.a);}mockPintar();});
+  const fin=e=>{pts.delete(e.pointerId);ini=pts.size?{e:est(),m:{...MOCK}}:null;};cv.addEventListener('pointerup',fin);cv.addEventListener('pointercancel',fin);
+  cv.addEventListener('wheel',e=>{e.preventDefault();MOCK.s*=e.deltaY<0?1.08:1/1.08;mockPintar();},{passive:false});
+  new ResizeObserver(()=>{if(!$('#mockEd').classList.contains('hide'))mockPintar();}).observe(cv.parentElement);}
+$('#mockArch').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>iaImg(r.result).then(im=>{MOCK.foto=im;MOCK.x=im.naturalWidth/2;MOCK.y=im.naturalHeight/2;
+  MOCK.s=Math.min(im.naturalWidth/S.W,im.naturalHeight/S.H)*.45;MOCK.r=0;mockPintar();});r.readAsDataURL(f);e.target.value='';};
+$('#mockFoto').onclick=()=>$('#mockArch').click();
+$('#mockOp').oninput=e=>{MOCK.op=+e.target.value/100;mockPintar();};
+$$('#mockModo button').forEach(b=>b.onclick=()=>{MOCK.modo=b.dataset.m;$$('#mockModo button').forEach(x=>x.classList.toggle('on',x===b));mockDiseno();mockPintar();});
+$('#mockGuardar').onclick=mockExportar;
+$('#mockEsp').onclick=()=>{const c=document.createElement('canvas');c.width=MOCK.dis.width;c.height=MOCK.dis.height;const x=c.getContext('2d');x.translate(c.width,0);x.scale(-1,1);x.drawImage(MOCK.dis,0,0);MOCK.dis=c;mockPintar();};
+$('#mockCerrar').onclick=()=>$('#mockEd').classList.add('hide');
+
+/* ---------- 🗓 Dividir por sesiones: pintas qué parte va en cada sesión ---------- */
+const SES={masks:[],act:1,tam:60,borrar:false,img:null,clave:''};
+const SES_COL=['#e53935','#1e88e5','#43a047','#fb8c00'];
+function sesAbrir(){
+  if(!S.gris)return;const clave=(S.proyId||'x')+':'+S.W+'x'+S.H;
+  if(SES.clave!==clave){SES.clave=clave;SES.masks=[];}
+  SES.img=lienzoEstencil(-1,true);$('#sesEd').classList.remove('hide');sesBotones();sesPintar();
+}
+function sesMask(n){if(!SES.masks[n-1]){const c=document.createElement('canvas');c.width=S.W;c.height=S.H;SES.masks[n-1]=c;}return SES.masks[n-1];}
+function sesGeom(){const cv=$('#sesCv'),box=cv.parentElement,d=devicePixelRatio||1,W=box.clientWidth,H=box.clientHeight;
+  if(cv.width!==Math.round(W*d)||cv.height!==Math.round(H*d)){cv.width=Math.round(W*d);cv.height=Math.round(H*d);cv.style.width=W+'px';cv.style.height=H+'px';}
+  const s=Math.min(W/S.W,H/S.H)*.96;return {d,s,ox:(W-S.W*s)/2,oy:(H-S.H*s)/2,W,H};}
+function sesPintar(){
+  const g=sesGeom(),x=$('#sesCv').getContext('2d');x.setTransform(g.d,0,0,g.d,0,0);x.clearRect(0,0,g.W,g.H);
+  x.drawImage(SES.img,g.ox,g.oy,S.W*g.s,S.H*g.s);
+  const t=lienzoTemp('sesTinte',S.W,S.H),tx=t.getContext('2d');
+  SES.masks.forEach((m,i)=>{if(!m)return;tx.globalCompositeOperation='copy';tx.drawImage(m,0,0);tx.globalCompositeOperation='source-in';tx.fillStyle=SES_COL[i];tx.fillRect(0,0,S.W,S.H);
+    x.globalAlpha=i+1===SES.act?.45:.28;x.drawImage(t,g.ox,g.oy,S.W*g.s,S.H*g.s);});x.globalAlpha=1;
+}
+function sesBotones(){
+  $$('#sesNums button').forEach(b=>{const n=+b.dataset.n;b.classList.toggle('on',n===SES.act&&!SES.borrar);b.style.borderColor=SES_COL[n-1];});
+  $('#sesBorrarB').classList.toggle('on',SES.borrar);
+}
+{const cv=$('#sesCv');let ult=null;
+  const punto=e=>{const g=sesGeom(),r=cv.getBoundingClientRect();return [(e.clientX-r.left-g.ox)/g.s,(e.clientY-r.top-g.oy)/g.s,g];};
+  const trazo=(a,b,g)=>{const m=sesMask(SES.act),x=m.getContext('2d');x.globalCompositeOperation=SES.borrar?'destination-out':'source-over';
+    x.strokeStyle='#fff';x.lineWidth=SES.tam/g.s;x.lineCap='round';x.beginPath();x.moveTo(a[0],a[1]);x.lineTo(b[0],b[1]);x.stroke();
+    if(!SES.borrar)SES.masks.forEach((o,i)=>{if(o&&i!==SES.act-1){const ox=o.getContext('2d');ox.globalCompositeOperation='destination-out';ox.lineWidth=SES.tam/g.s;ox.lineCap='round';ox.beginPath();ox.moveTo(a[0],a[1]);ox.lineTo(b[0],b[1]);ox.stroke();}});};
+  cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);const [x,y,g]=punto(e);ult=[x,y];trazo(ult,[x+.01,y],g);sesPintar();});
+  cv.addEventListener('pointermove',e=>{if(!ult)return;const [x,y,g]=punto(e);trazo(ult,[x,y],g);ult=[x,y];sesPintar();});
+  const fin=()=>{if(ult)SES.cambios=(SES.cambios||0)+1;ult=null;};cv.addEventListener('pointerup',fin);cv.addEventListener('pointercancel',fin);
+  new ResizeObserver(()=>{if(!$('#sesEd').classList.contains('hide'))sesPintar();}).observe(cv.parentElement);}
+$$('#sesNums button').forEach(b=>b.onclick=()=>{SES.act=+b.dataset.n;SES.borrar=false;sesBotones();sesPintar();});
+$('#sesBorrarB').onclick=()=>{SES.borrar=!SES.borrar;sesBotones();};
+$('#sesTam').oninput=e=>{SES.tam=+e.target.value;};
+$('#sesGuardar').onclick=()=>{let n=0;SES.masks.forEach((m,i)=>{if(!m)return;IMP.ses=i+1;const c=impFuente();guardar(`${(S.nombre||'diseño').replace(/[^\w-]+/g,'_')}_sesion${i+1}.png`,c);n++;});IMP.ses=0;
+  aviso(n?`${n} esténcil${n>1?'es':''} por sesión guardado${n>1?'s':''} en Galería › Capas`:'Primero pinta qué parte va en cada sesión',3000);};
+$('#sesImprimir').onclick=()=>{$('#sesEd').classList.add('hide');impAbrir();};
+$('#sesCerrar').onclick=()=>$('#sesEd').classList.add('hide');
+// entradas desde "Guardar esténcil"
+$('#bTamReal').onclick=()=>{$('#menuE').classList.add('hide');impAbrir();};
+$('#bMock').onclick=()=>{$('#menuE').classList.add('hide');mockAbrir();};
+$('#bSes').onclick=()=>{$('#menuE').classList.add('hide');sesAbrir();};
+{const atras=window.onNativeBack;window.onNativeBack=()=>{for(const id of ['#mockEd','#sesEd','#menuT'])if(!$(id).classList.contains('hide')){$(id).classList.add('hide');return true;}return atras();};}
 </script>
 </body>
 </html>
