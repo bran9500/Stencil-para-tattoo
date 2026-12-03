@@ -11,7 +11,7 @@
         </intent>
     </queries>
     <application
-        android:label="Stencil Lab"
+        android:label="ktrsis Stencil Lab"
         android:icon="@drawable/ic_launcher"
         android:roundIcon="@drawable/ic_launcher"
         android:allowBackup="true"
