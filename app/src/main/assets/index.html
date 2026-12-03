@@ -662,7 +662,8 @@ body.inmersivo #bPantalla{opacity:.55}
     <label class="nota" style="margin:0;display:flex;gap:8px;align-items:center"><input type="checkbox" id="impProp" checked> Mantener proporción del diseño</label>
     <button id="impZonaFoto">📐 Medir con una foto de la zona del cliente</button>
     <div class="nota" style="margin:0">O elige la zona (ajusta el diseño para que quepa):</div>
-    <div class="fila" id="impZonas" style="flex-wrap:wrap"><button data-z="7x16">Antebrazo</button><button data-z="12x30">Brazo completo</button><button data-z="15x22">Muslo</button><button data-z="16x70">Pierna completa</button><button data-z="38x50">Espalda</button><button data-z="30x30">Pecho</button></div>
+    <div class="fila" id="impZonas" style="flex-wrap:wrap"><button data-z="11x26">Antebrazo</button><button data-z="13x30">Brazo (hombro a codo)</button><button data-z="15x60">Brazo completo</button><button data-z="13x34">Pantorrilla</button><button data-z="20x38">Muslo</button><button data-z="20x88">Pierna completa</button><button data-z="20x42">Costado</button><button data-z="40x28">Pecho completo</button><button data-z="42x58">Espalda completa</button></div>
+    <div class="nota" style="margin:0">Medidas de un adulto promedio (ancho × alto en cm). Si tu cliente es más grande o más pequeño, corrige los números arriba o mide con la foto.</div>
     <div class="fila"><label class="nota" style="margin:0;flex:1">Papel<select id="impPapel"><option value="oficio">Oficio (8.5×14 in)</option><option value="carta">Carta (8.5×11 in)</option><option value="a4">A4</option></select></label>
       <label class="nota" style="margin:0;flex:1">Calidad<select id="impDpi"><option value="203">203 dpi (térmica)</option><option value="300">300 dpi</option></select></label></div>
     <div class="fila"><label class="nota" style="margin:0;flex:1">Qué imprimir<select id="impCont"><option value="termica">Esténcil térmica (negro puro)</option><option value="capas">Capas marcadas</option><option value="original">Diseño original en gris</option></select></label>
@@ -3952,7 +3953,11 @@ $('#impCerrar').onclick=()=>$('#menuT').classList.add('hide');
 $('#menuT').onclick=e=>{if(e.target.id==='menuT')$('#menuT').classList.add('hide');};
 $$('#impZonas button').forEach(b=>b.onclick=()=>{const [a,h]=b.dataset.z.split('x').map(Number);$('#impProp').checked=true;
   // ajusta el diseño para que quepa en la zona del cuerpo sin deformarse
-  const asp=S.W/S.H;let w=a,hh=a/asp;if(hh>h){hh=h;w=h*asp;}$('#impAncho').value=w.toFixed(1);$('#impAlto').value=hh.toFixed(1);impLeer();});
+  // en brazos y piernas manda el largo: el diseño envuelve la extremidad, así que puede pasar un poco del ancho de frente
+  const asp=S.W/S.H;let w=a,hh=a/asp;
+  if(h>=a*2){hh=h;w=h*asp;if(w>a*1.8){w=a*1.8;hh=w/asp;}}
+  else if(hh>h){hh=h;w=h*asp;}
+  $('#impAncho').value=w.toFixed(1);$('#impAlto').value=hh.toFixed(1);impLeer();});
 
 /* ---------- 🧍 Probar sobre el cuerpo: el diseño encima de una foto del cliente ---------- */
 const MOCK={foto:null,dis:null,x:0,y:0,s:1,r:0,op:.85,modo:'tatuaje'};
