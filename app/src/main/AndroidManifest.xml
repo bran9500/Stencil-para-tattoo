@@ -20,6 +20,28 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".CompartirActivity"
+            android:exported="true"
+            android:label="Cuadrícula encima"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            android:excludeFromRecents="true">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+            </intent-filter>
+        </activity>
+
+        <service
+            android:name=".GridService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Cuadrícula de referencia flotante" />
+        </service>
+
         <service
             android:name=".FloatService"
             android:exported="false"

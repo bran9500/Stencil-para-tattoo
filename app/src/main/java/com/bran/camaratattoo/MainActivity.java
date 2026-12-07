@@ -52,6 +52,58 @@ public class MainActivity extends Activity {
         stop.setOnClickListener(v -> stopService(new Intent(this, FloatService.class)));
         root.addView(stop);
 
+        TextView sep = new TextView(this);
+        sep.setText("Cuadrícula de referencia");
+        sep.setTextColor(Color.WHITE);
+        sep.setTextSize(20);
+        sep.setGravity(Gravity.CENTER);
+        sep.setPadding(0, dp(32), 0, dp(4));
+        root.addView(sep);
+
+        TextView sub2 = new TextView(this);
+        sub2.setText("Pon una imagen con cuadrícula flotando encima de cualquier app. Acomódala, toca 🔓 Fijar y edita en la app de abajo.\nTambién puedes compartir una foto desde la galería a \"Cuadrícula encima\".");
+        sub2.setTextColor(Color.parseColor("#BBBBBB"));
+        sub2.setTextSize(14);
+        sub2.setGravity(Gravity.CENTER);
+        sub2.setPadding(0, 0, 0, dp(12));
+        root.addView(sub2);
+
+        Button pick = new Button(this);
+        pick.setText("Elegir imagen de referencia");
+        pick.setOnClickListener(v -> {
+            if (!permiso()) return;
+            Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+            i.addCategory(Intent.CATEGORY_OPENABLE);
+            i.setType("image/*");
+            startActivityForResult(i, 7);
+        });
+        root.addView(pick);
+
+        Button last = new Button(this);
+        last.setText("Usar la última imagen");
+        last.setOnClickListener(v -> {
+            if (!permiso()) return;
+            java.io.File f = new java.io.File(getFilesDir(), "referencia.png");
+            if (!f.exists()) { status.setText("Todavía no has elegido ninguna imagen."); return; }
+            CompartirActivity.iniciar(this, f.getAbsolutePath());
+            moveTaskToBack(true);
+        });
+        root.addView(last);
+
+        Button solo = new Button(this);
+        solo.setText("Solo la cuadrícula (sin imagen)");
+        solo.setOnClickListener(v -> {
+            if (!permiso()) return;
+            CompartirActivity.iniciar(this, null);
+            moveTaskToBack(true);
+        });
+        root.addView(solo);
+
+        Button cerrarG = new Button(this);
+        cerrarG.setText("Cerrar cuadrícula");
+        cerrarG.setOnClickListener(v -> stopService(new Intent(this, GridService.class)));
+        root.addView(cerrarG);
+
         status = new TextView(this);
         status.setTextColor(Color.parseColor("#FFB300"));
         status.setTextSize(14);
@@ -59,7 +111,11 @@ public class MainActivity extends Activity {
         status.setPadding(0, dp(20), 0, 0);
         root.addView(status);
 
-        setContentView(root);
+        android.widget.ScrollView sv = new android.widget.ScrollView(this);
+        sv.setFillViewport(true);
+        sv.setBackgroundColor(Color.parseColor("#111111"));
+        sv.addView(root);
+        setContentView(sv);
 
         if (Build.VERSION.SDK_INT >= 33) {
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 1);
@@ -77,6 +133,23 @@ public class MainActivity extends Activity {
         if (Build.VERSION.SDK_INT >= 26) startForegroundService(i); else startService(i);
         status.setText("Listo. Abre la cámara en modo PRO.");
         moveTaskToBack(true);
+    }
+
+    private boolean permiso() {
+        if (Settings.canDrawOverlays(this)) return true;
+        status.setText("Activa \"Mostrar sobre otras apps\" para Cámara Tattoo y vuelve a tocar el botón.");
+        startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName())));
+        return false;
+    }
+
+    @Override
+    protected void onActivityResult(int req, int res, Intent data) {
+        super.onActivityResult(req, res, data);
+        if (req != 7 || res != RESULT_OK || data == null || data.getData() == null) return;
+        if (CompartirActivity.abrirCuadricula(this, data.getData())) {
+            status.setText("Listo. Acomoda la imagen y toca 🔓 Fijar.");
+            moveTaskToBack(true);
+        } else status.setText("No se pudo abrir la imagen.");
     }
 
     private int dp(int v) {
