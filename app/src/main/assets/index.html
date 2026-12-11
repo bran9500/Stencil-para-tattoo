@@ -4756,10 +4756,10 @@ function pzSerializar(){
   return PZ.piezas.map((p,i)=>{const d=pzDocDe(i),g=d&&d.gris?d.gris:p.g,w=d&&d.gris?d.W:p.w,h=d&&d.gris?d.H:p.h;
     if(!(p.png&&p.pngDe===g)){p.png=pzPng(g,w,h,w===p.w&&h===p.h?p.dentro:null);p.pngDe=g;}
     const a=d?{N:d.N,rep:d.rep,piel:d.piel,cortes:(d.cortes||[]).slice(),cortesManual:!!d.cortesManual,tolFondo:d.tolFondo||0,huecos:(d.huecos||[]).slice(),edits:d.edits||[]}:p.ajustes;
-    return {id:p.id,nombre:p.nombre,w,h,img:p.png,col:p.col,coincide:p.coincide,tono:p.tono,ajustes:a,enEst:p.enEst!==false,debajo:p.debajo??0};});
+    return {id:p.id,nombre:p.nombre,w,h,img:p.png,col:p.col,coincide:p.coincide,tono:p.tono,ajustes:a,enEst:p.enEst!==false,debajo:p.debajo??0,oscuro:p.oscuro??100};});
 }
 function pzFirma(){return JSON.stringify([PZ.cambios,PZ.estOn,PZ.piezas.map((p,i)=>{const d=pzDocDe(i);
-  return [p.id,p.nombre,p.col,p.enEst,p.debajo,d?[d.N,d.piel,d.rep,d.cortes,d.cortesManual,d.tolFondo,(d.huecos||[]).length,(d.edits||[]).length]:0];})]);}
+  return [p.id,p.nombre,p.col,p.enEst,p.debajo,p.oscuro,d?[d.N,d.piel,d.rep,d.cortes,d.cortesManual,d.tolFondo,(d.huecos||[]).length,(d.edits||[]).length]:0];})]);}
 {const _g=guardarProyecto;guardarProyecto=function(s){return pzConCompleta(()=>_g(s));};}
 {const _h=proyHuella;proyHuella=function(){return pzConCompleta(_h)+'|'+pzFirma();};}
 function pzRestaurar(arr){
@@ -4768,7 +4768,7 @@ function pzRestaurar(arr){
     const w=q.w,h=q.h,c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);
     const d=x.getImageData(0,0,w,h).data;c.width=0;const g=new Uint8Array(w*h),dn=new Uint8Array(w*h);
     for(let i=0,j=0;i<g.length;i++,j+=4){dn[i]=d[j+3]>=128?1:0;g[i]=dn[i]?d[j]:255;}
-    const p=pzNueva(q.nombre||'pieza',g,w,h,dn);Object.assign(p,{id:q.id||p.id,col:q.col||null,coincide:q.coincide??null,tono:q.tono||null,ajustes:q.ajustes||null,enEst:q.enEst!==false,debajo:q.debajo??0});return p;}).catch(()=>null)))
+    const p=pzNueva(q.nombre||'pieza',g,w,h,dn);Object.assign(p,{id:q.id||p.id,col:q.col||null,coincide:q.coincide??null,tono:q.tono||null,ajustes:q.ajustes||null,enEst:q.enEst!==false,debajo:q.debajo??0,oscuro:q.oscuro??100});return p;}).catch(()=>null)))
   .then(ps=>{if(S.proyId!==id||PZ.act>=0)return;ps=ps.filter(Boolean);
     {const firma=p=>{const o=[p.w,p.h];for(let k=1;k<64;k++)o.push(p.g[Math.floor(p.g.length*k/64)]>>3);return o.join(',');},ya=new Set(),n0=ps.length;
      ps=ps.filter(p=>{const f=firma(p);if(ya.has(f))return false;ya.add(f);return true;});if(ps.length<n0){PZ.cambios++;aviso('Quité una pieza repetida',3000);}}
@@ -4869,7 +4869,14 @@ function pzArmar(o,K){
     // 2) el esténcil de la pieza, en su lugar, solo dentro de su zona
     t.setTransform(1,0,0,1,0,0);t.clearRect(0,0,W2,H2);t.imageSmoothingEnabled=true;t.imageSmoothingQuality='high';
     t.setTransform(K,0,0,K,0,0);t.translate(c.cx,c.cy);t.rotate(c.r);t.scale(c.fx?-c.s:c.s,c.s);t.drawImage(pc,-p.w/2,-p.h/2);
-    t.setTransform(1,0,0,1,0,0);t.globalCompositeOperation='destination-in';t.drawImage(zona,0,0,W2,H2);t.globalCompositeOperation='source-over';
+    t.setTransform(1,0,0,1,0,0);
+    // al achicar, las líneas finas se aclaran: se les devuelve la intensidad (y el medidor "Oscuridad" la ajusta)
+    {const q=pzEsquinas(p).map(z=>[z[0]*K,z[1]*K]),bx=Math.max(0,Math.floor(Math.min(...q.map(z=>z[0])))),by=Math.max(0,Math.floor(Math.min(...q.map(z=>z[1])))),
+      bw=Math.min(W2,Math.ceil(Math.max(...q.map(z=>z[0]))))-bx,bh=Math.min(H2,Math.ceil(Math.max(...q.map(z=>z[1]))))-by;
+     const gan=Math.max(1,Math.min(4,1/(c.s*K)))*((p.oscuro??100)/100);
+     if(bw>0&&bh>0&&Math.abs(gan-1)>.02){const im=t.getImageData(bx,by,bw,bh),dd=im.data;
+       for(let j=3;j<dd.length;j+=4){const a=dd[j];if(a)dd[j]=Math.min(255,a*gan+.5);}t.putImageData(im,bx,by);}}
+    t.globalCompositeOperation='destination-in';t.drawImage(zona,0,0,W2,H2);t.globalCompositeOperation='source-over';
     x.drawImage(tmp,0,0);});
   return out;
 }
@@ -4893,12 +4900,15 @@ function pzEstPanel(){
   let h=`<div class="t">🧩 Piezas encima del esténcil<button id="pzEstOn" class="${PZ.estOn?'on':''}">${PZ.estOn?'Sí':'No'}</button></div>`;
   if(PZ.estOn)PZ.piezas.forEach((p,i)=>{if(!p.col)return;const deb=p.debajo??0;
     h+=`<div class="pz"><label><input type="checkbox" data-i="${i}" class="pzEn" ${p.enEst!==false?'checked':''}>${i+1} · ${pzEsc(p.nombre)}</label>
-      <small>Grande debajo</small><span style="display:flex;gap:8px;align-items:center"><input type="range" min="0" max="100" step="5" value="${deb}" data-i="${i}" class="pzDeb"><span class="v" id="pzDebV${i}">${deb}%</span></span></div>`;});
+      <small>Grande debajo</small><span style="display:flex;gap:8px;align-items:center"><input type="range" min="0" max="100" step="5" value="${deb}" data-i="${i}" class="pzDeb"><span class="v" id="pzDebV${i}">${deb}%</span></span>
+      <small>Oscuridad</small><span style="display:flex;gap:8px;align-items:center"><input type="range" min="50" max="250" step="10" value="${p.oscuro??100}" data-i="${i}" class="pzOsc"><span class="v" id="pzOscV${i}">${p.oscuro??100}%</span></span></div>`;});
   else h+=`<div class="nota" style="margin:0">Apagado: el esténcil sale solo de la completa.</div>`;
   b.innerHTML=h;
   $('#pzEstOn').onclick=()=>{PZ.estOn=!PZ.estOn;PZ.cambios++;pzEstPanel();ocupado(pintar);};
   b.querySelectorAll('.pzEn').forEach(e=>e.onchange=()=>{PZ.piezas[+e.dataset.i].enEst=e.checked;PZ.cambios++;ocupado(pintar);});
   b.querySelectorAll('.pzDeb').forEach(e=>{let raf=0;e.oninput=()=>{const p=PZ.piezas[+e.dataset.i];p.debajo=+e.value;$('#pzDebV'+e.dataset.i).textContent=e.value+'%';
+    if(!raf)raf=requestAnimationFrame(()=>{raf=0;pintar();});};e.onchange=()=>{PZ.cambios++;};});
+  b.querySelectorAll('.pzOsc').forEach(e=>{let raf=0;e.oninput=()=>{const p=PZ.piezas[+e.dataset.i];p.oscuro=+e.value;$('#pzOscV'+e.dataset.i).textContent=e.value+'%';
     if(!raf)raf=requestAnimationFrame(()=>{raf=0;pintar();});};e.onchange=()=>{PZ.cambios++;};});
 }
 {const _p=pintar;pintar=function(){
