@@ -4501,6 +4501,7 @@ function pzDocNuevo(p){ // S pasa a ser la pieza, con los mismos tonos que la co
   const a=p.ajustes||{N:c.N,rep:c.rep,piel:c.piel,cortes:(c.cortes||[]).slice(),cortesManual:true,tolFondo:0,huecos:[]};
   Object.assign(S,{nombre,W:p.w,H:p.h,gris:p.g,N:a.N,rep:a.rep,piel:a.piel,cortes:(a.cortes||[]).slice(),cortesManual:!!a.cortesManual,
     tolFondo:a.tolFondo||0,huecos:(a.huecos||[]).slice(),edits:a.edits||[],gem:null,gemGros:GEM_ORIG,fuente:'auto',vis:[],actual:0,defHist:[],estPila:[],alinHist:[]});
+  if(p.gemObj){S.gem=Object.assign({},p.gemObj,{cvs:{}});S.fuente=a.fuente||'gemini';S.gemGros=a.gemGros||GEM_ORIG;}
   PROMPT_ACTUAL=PROMPT_GEMINI;HIST.length=0;
 }
 function irPieza(i,sync){
@@ -4755,8 +4756,25 @@ function pzSerializar(){
   if(!PZ.piezas.length)return null;
   return PZ.piezas.map((p,i)=>{const d=pzDocDe(i),g=d&&d.gris?d.gris:p.g,w=d&&d.gris?d.W:p.w,h=d&&d.gris?d.H:p.h;
     if(!(p.png&&p.pngDe===g)){p.png=pzPng(g,w,h,w===p.w&&h===p.h?p.dentro:null);p.pngDe=g;}
-    const a=d?{N:d.N,rep:d.rep,piel:d.piel,cortes:(d.cortes||[]).slice(),cortesManual:!!d.cortesManual,tolFondo:d.tolFondo||0,huecos:(d.huecos||[]).slice(),edits:d.edits||[]}:p.ajustes;
+    const a=d?{N:d.N,rep:d.rep,piel:d.piel,cortes:(d.cortes||[]).slice(),cortesManual:!!d.cortesManual,tolFondo:d.tolFondo||0,huecos:(d.huecos||[]).slice(),edits:d.edits||[],
+      gem:pzGemAJson(d.gem),fuente:d.fuente,gemGros:d.gemGros}:p.ajustes;
     return {id:p.id,nombre:p.nombre,w,h,img:p.png,col:p.col,coincide:p.coincide,tono:p.tono,ajustes:a,enEst:p.enEst!==false,debajo:p.debajo??0,oscuro:p.oscuro??100};});
+}
+function pzGemAJson(G){ // líneas de Gemini de una pieza, para el proyecto (la imagen se convierte una sola vez)
+  if(!G)return null;
+  if(G._png&&G._pngDe===G.cv){}else{G._png=lienzoAPng(G.cv);G._pngDe=G.cv;}
+  if(G.cvOrig&&G._pngODe!==G.cvOrig){G._pngO=lienzoAPng(G.cvOrig);G._pngODe=G.cvOrig;}
+  return {cv:G._png,orig:G.cvOrig?G._pngO:'',w:G.w,h:G.h,cx:G.cx,cy:G.cy,s:G.s,r:G.r,fx:!!G.fx,ini:G.ini};
+}
+function pzGemDeJson(q){ // vuelve a armar las líneas guardadas
+  if(!q||!q.cv)return Promise.resolve(null);
+  return Promise.all([cargarImg(q.cv),q.orig?cargarImg(q.orig):null]).then(([gi,oi])=>{if(!gi)return null;
+    const c=document.createElement('canvas');c.width=q.w;c.height=q.h;const x=c.getContext('2d');x.drawImage(gi,0,0);
+    const d=x.getImageData(0,0,q.w,q.h).data,M=new Uint8Array(q.w*q.h);for(let i=0,j=3;i<M.length;i++,j+=4)M[i]=d[j]>60?1:0;
+    const G={cv:c,w:q.w,h:q.h,cx:q.cx,cy:q.cy,s:q.s,r:q.r,fx:q.fx,ini:q.ini,mask:M,esq:null,cvs:{}};
+    if(oi){const o=document.createElement('canvas');o.width=q.w;o.height=q.h;o.getContext('2d').drawImage(oi,0,0);G.cvOrig=o;}
+    G._png=q.cv;G._pngDe=c;if(G.cvOrig){G._pngO=q.orig;G._pngODe=G.cvOrig;}
+    return G;}).catch(()=>null);
 }
 function pzFirma(){return JSON.stringify([PZ.cambios,PZ.estOn,PZ.piezas.map((p,i)=>{const d=pzDocDe(i);
   return [p.id,p.nombre,p.col,p.enEst,p.debajo,p.oscuro,d?[d.N,d.piel,d.rep,d.cortes,d.cortesManual,d.tolFondo,(d.huecos||[]).length,(d.edits||[]).length]:0];})]);}
@@ -4768,8 +4786,8 @@ function pzRestaurar(arr){
     const w=q.w,h=q.h,c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);
     const d=x.getImageData(0,0,w,h).data;c.width=0;const g=new Uint8Array(w*h),dn=new Uint8Array(w*h);
     for(let i=0,j=0;i<g.length;i++,j+=4){dn[i]=d[j+3]>=128?1:0;g[i]=dn[i]?d[j]:255;}
-    const p=pzNueva(q.nombre||'pieza',g,w,h,dn);Object.assign(p,{id:q.id||p.id,col:q.col||null,coincide:q.coincide??null,tono:q.tono||null,ajustes:q.ajustes||null,enEst:q.enEst!==false,debajo:q.debajo??0,oscuro:q.oscuro??100});return p;}).catch(()=>null)))
-  .then(ps=>{if(S.proyId!==id||PZ.act>=0)return;ps=ps.filter(Boolean);
+    const p=pzNueva(q.nombre||'pieza',g,w,h,dn);p.gemListo=pzGemDeJson(q.ajustes&&q.ajustes.gem).then(G=>{p.gemObj=G;});Object.assign(p,{id:q.id||p.id,col:q.col||null,coincide:q.coincide??null,tono:q.tono||null,ajustes:q.ajustes||null,enEst:q.enEst!==false,debajo:q.debajo??0,oscuro:q.oscuro??100});return p;}).catch(()=>null)))
+  .then(ps=>Promise.all(ps.map(p=>p&&p.gemListo)).then(()=>ps)).then(ps=>{if(S.proyId!==id||PZ.act>=0)return;ps=ps.filter(Boolean);
     {const firma=p=>{const o=[p.w,p.h];for(let k=1;k<64;k++)o.push(p.g[Math.floor(p.g.length*k/64)]>>3);return o.join(',');},ya=new Set(),n0=ps.length;
      ps=ps.filter(p=>{const f=firma(p);if(ya.has(f))return false;ya.add(f);return true;});if(ps.length<n0){PZ.cambios++;aviso('Quité una pieza repetida',3000);}}
     PZ.piezas=ps;PZ.marcar=true;pzPintarTira();pzOverlay();PROY.ultimaHuella=proyHuella();});
