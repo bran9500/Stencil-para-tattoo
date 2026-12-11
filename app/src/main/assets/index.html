@@ -4561,13 +4561,13 @@ $('#bPiezas').onclick=()=>pzMenu(PZ.act);
 /* marcas de las piezas sobre la completa */
 function pzOverlay(){
   const s=$('#pzSvg');if(!s)return;
-  const ver=PZ.act<0&&PZ.marcar&&S.W&&PZ.piezas.some(p=>p.col)&&!$('#editor').classList.contains('hide');
+  const ver=PZ.act<0&&PZ.marcar&&S.tab!=='est'&&S.vista!=='est'&&S.W&&PZ.piezas.some(p=>p.col)&&!$('#editor').classList.contains('hide');
   s.classList.toggle('hide',!ver);if(!ver)return;
   s.setAttribute('width',S.W);s.setAttribute('height',S.H);s.setAttribute('viewBox',`0 0 ${S.W} ${S.H}`);
   s.style.transform=`translate(${V.x}px,${V.y}px) scale(${V.s})`;
   const k=1/V.s;let h='';
   PZ.piezas.forEach((p,i)=>{if(!p.col)return;const q=pzEsquinas(p),top=[(q[0][0]+q[1][0]+q[2][0]+q[3][0])/4,(q[0][1]+q[1][1]+q[2][1]+q[3][1])/4],mala=p.coincide!=null&&p.coincide<55,col=mala?'#ffb547':'#c9a46a';
-    h+=`<polygon points="${q.map(z=>z[0].toFixed(1)+','+z[1].toFixed(1)).join(' ')}" fill="rgba(201,164,106,.07)" stroke="${col}" stroke-width="${2*k}" stroke-dasharray="${9*k} ${6*k}"/>`+
+    h+=`<polygon points="${q.map(z=>z[0].toFixed(1)+','+z[1].toFixed(1)).join(' ')}" fill="none" stroke="${col}" stroke-width="${2*k}" stroke-dasharray="${9*k} ${6*k}"/>`+
       `<text x="${top[0]}" y="${top[1]+5*k}" font-size="${15*k}" font-family="system-ui,sans-serif" font-weight="700" fill="${col}" stroke="#0e0f11" stroke-width="${3.5*k}" paint-order="stroke" text-anchor="middle">${i+1} · ${pzEsc(p.nombre)}${mala?' ⚠':''}</text>`;});
   s.innerHTML=h;
 }
@@ -4769,7 +4769,10 @@ function pzRestaurar(arr){
     const d=x.getImageData(0,0,w,h).data;c.width=0;const g=new Uint8Array(w*h),dn=new Uint8Array(w*h);
     for(let i=0,j=0;i<g.length;i++,j+=4){dn[i]=d[j+3]>=128?1:0;g[i]=dn[i]?d[j]:255;}
     const p=pzNueva(q.nombre||'pieza',g,w,h,dn);Object.assign(p,{id:q.id||p.id,col:q.col||null,coincide:q.coincide??null,tono:q.tono||null,ajustes:q.ajustes||null,enEst:q.enEst!==false,debajo:q.debajo??0});return p;}).catch(()=>null)))
-  .then(ps=>{if(S.proyId!==id||PZ.act>=0)return;PZ.piezas=ps.filter(Boolean);PZ.marcar=true;pzPintarTira();pzOverlay();PROY.ultimaHuella=proyHuella();});
+  .then(ps=>{if(S.proyId!==id||PZ.act>=0)return;ps=ps.filter(Boolean);
+    {const firma=p=>{const o=[p.w,p.h];for(let k=1;k<64;k++)o.push(p.g[Math.floor(p.g.length*k/64)]>>3);return o.join(',');},ya=new Set(),n0=ps.length;
+     ps=ps.filter(p=>{const f=firma(p);if(ya.has(f))return false;ya.add(f);return true;});if(ps.length<n0){PZ.cambios++;aviso('Quité una pieza repetida',3000);}}
+    PZ.piezas=ps;PZ.marcar=true;pzPintarTira();pzOverlay();PROY.ultimaHuella=proyHuella();});
 }
 
 /* voz: "pieza 2", "abre la rosa", "vuelve a la completa", "abre la rosa solo capa 2 y 3" */
@@ -4831,7 +4834,7 @@ function pzEstDePieza(i,o){
 }
 // zona de la completa donde la pieza se ve (lo que otra pieza tapa no cuenta), con borde suave
 function pzEstZona(p){
-  const c=p.col,clave=JSON.stringify([c,S.W,S.H,p.tono]);
+  const c=p.col,clave=JSON.stringify([c,S.W,S.H,p.tono,p.coincide]);
   if(p.zona&&p.zona.clave===clave&&p.zona.gris===S.gris)return p.zona.cv;
   const W=S.W,H=S.H,cs=S.grisSuave||desenfocar(S.gris,W,H,2),rr=Math.max(1,Math.min(12,Math.round(2/c.s)));
   if(!p.suave||p.suaveR!==rr||p.suaveDe!==p.g){p.suave=desenfocar(p.g,p.w,p.h,rr);p.suaveR=rr;p.suaveDe=p.g;}
@@ -4845,7 +4848,8 @@ function pzEstZona(p){
   // tapado = manchas grandes donde la completa es otra cosa (otra pieza encima), no líneas sueltas
   const rt=Math.max(4,Math.round(Math.max(W,H)/180));let tap=desenfocar(dif,W,H,rt);
   for(let i=0;i<tap.length;i++)tap[i]=tap[i]>170?255:0;tap=desenfocar(tap,W,H,rt);
-  let a=new Uint8Array(W*H);for(let i=0;i<a.length;i++)a[i]=sil[i]&&tap[i]<90?255:0;
+  const fiable=p.coincide==null||p.coincide>=55;
+  let a=new Uint8Array(W*H);for(let i=0;i<a.length;i++)a[i]=sil[i]&&(!fiable||tap[i]<90)?255:0;
   a=desenfocar(a,W,H,1);
   const cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d'),im=x.createImageData(W,H),d=im.data;
   for(let i=0,j=3;i<a.length;i++,j+=4)d[j]=a[i];x.putImageData(im,0,0);
@@ -4900,7 +4904,7 @@ function pzEstPanel(){
 {const _p=pintar;pintar=function(){
   const b=$('#pzEstBox');
   if(b){const sig=S.tab+'|'+PZ.act+'|'+PZ.estOn+'|'+PZ.piezas.map(p=>p.id+(p.col?1:0)).join(',');if(b.dataset.sig!==sig){b.dataset.sig=sig;pzEstPanel();}}
-  return _p();};}
+  const r=_p();pzOverlay();return r;};}
 {const _ub=pzPintarTira;pzPintarTira=function(){_ub();const b=$('#pzEstBox');if(b)b.dataset.sig='';};}
 
 /* ---------- líneas de Gemini con piezas: cada una a su dueño ---------- */
