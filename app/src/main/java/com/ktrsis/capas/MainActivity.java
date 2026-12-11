@@ -100,6 +100,7 @@ public class MainActivity extends Activity {
                 Intent i = new Intent(Intent.ACTION_GET_CONTENT);
                 i.addCategory(Intent.CATEGORY_OPENABLE);
                 i.setType("image/*");
+                if (p != null && p.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE) i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
                 try {
                     startActivityForResult(Intent.createChooser(i, "Elegir imagen"), ELEGIR);
                 } catch (Exception e) {
@@ -161,8 +162,15 @@ public class MainActivity extends Activity {
     protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
         if (req != ELEGIR || esperaArchivo == null) return;
-        Uri u = (res == RESULT_OK && data != null) ? data.getData() : null;
-        esperaArchivo.onReceiveValue(u != null ? new Uri[]{u} : null);
+        Uri[] us = null;
+        if (res == RESULT_OK && data != null) {
+            if (data.getClipData() != null && data.getClipData().getItemCount() > 0) {
+                int n = data.getClipData().getItemCount();
+                us = new Uri[n];
+                for (int k = 0; k < n; k++) us[k] = data.getClipData().getItemAt(k).getUri();
+            } else if (data.getData() != null) us = new Uri[]{data.getData()};
+        }
+        esperaArchivo.onReceiveValue(us);
         esperaArchivo = null;
     }
 

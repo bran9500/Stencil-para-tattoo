@@ -58,6 +58,16 @@ body.inmersivo #bPantalla{opacity:.55}
 #menuV input[type=text]{flex:1;background:var(--bg);color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:9px;font:inherit}
 #top button{padding:7px 11px;border-radius:10px;font-size:14px}
 #lienzo{flex:1;position:relative;overflow:hidden;touch-action:none;background:#fff}
+#piezas{display:flex;gap:6px;overflow-x:auto;padding:6px 10px;border-bottom:1px solid var(--line);background:var(--panel);scrollbar-width:none}
+#piezas button{flex:0 0 auto;padding:6px 13px;border-radius:999px;font-size:13px;white-space:nowrap}
+#piezas button.warn:not(.on){border-color:#c99a3a;color:#ffd27a}
+#pzSvg{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none;overflow:visible}
+#pzMenu{position:fixed;inset:0;background:#0009;display:flex;align-items:flex-end;z-index:31}
+#pzMenu .hoja{width:100%;max-height:90vh;overflow-y:auto;background:var(--panel);border-radius:18px 18px 0 0;padding:16px;display:flex;flex-direction:column;gap:10px}
+#pzMenu .ht{font-weight:600;margin-bottom:2px}
+#pzMenu button{text-align:left;font-weight:600}
+#pzMenu small{display:block;font-weight:400;color:var(--mut);font-size:13px;margin-top:2px}
+#pzEd .seg{flex:0 0 auto}
 #grid{position:absolute;left:0;top:0;transform-origin:0 0;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);pointer-events:none;transition:opacity .6s}
 #grid.desv{opacity:0}
 #grid div{border:1px dashed #1e6bffcc;display:flex;align-items:center;justify-content:center;font-weight:800;background:#1e6bff0d}
@@ -176,9 +186,9 @@ body.inmersivo #bPantalla{opacity:.55}
 @media (max-width:380px){#top .t{display:none}#top{justify-content:space-between}}
 /* celular o tablet acostado: dibujo a la izquierda, controles a la derecha */
 @media (orientation:landscape) and (min-aspect-ratio:5/4){
-  #editor{display:grid;grid-template-columns:minmax(0,1fr) clamp(300px,36vw,440px);grid-template-rows:auto minmax(0,1fr)}
-  #top{grid-column:1/3}#lienzo{grid-row:2;grid-column:1;min-height:0}
-  #panel{grid-row:2;grid-column:2;max-height:none!important;overflow-y:auto;border-top:0;border-left:1px solid var(--line)}
+  #editor{display:grid;grid-template-columns:minmax(0,1fr) clamp(300px,36vw,440px);grid-template-rows:auto auto minmax(0,1fr)}
+  #top{grid-column:1/3}#piezas{grid-row:2;grid-column:1/3}#lienzo{grid-row:3;grid-column:1;min-height:0}
+  #panel{grid-row:3;grid-column:2;max-height:none!important;overflow-y:auto;border-top:0;border-left:1px solid var(--line)}
   #panel .tabs,#capas{flex-wrap:wrap}
   .menu .hoja,#menuG .hoja,#menuE .hoja,#menuT .hoja{max-width:640px;margin:0 auto;max-height:94vh;overflow-y:auto}
 }
@@ -200,15 +210,18 @@ body.inmersivo #bPantalla{opacity:.55}
   <div id="top">
     <button id="bVolver">‹ Inicio</button>
     <div class="t" id="titulo">Capas</div>
+    <button id="bPiezas" title="Piezas del diseño">🧩</button>
     <button id="bIA" title="Editar con IA">✨</button>
     <button id="bEspejoTop" title="Poner en espejo">⇋</button>
     <button id="bProy" title="Guardar proyecto">💾</button>
     <button id="bMic" title="Comandos de voz">🎤</button>
     <button id="bGuardar">Guardar</button>
   </div>
+  <div id="piezas" class="hide"></div>
   <div id="lienzo">
     <canvas id="cv"></canvas>
     <div id="grid" class="hide"></div>
+    <svg id="pzSvg" class="hide" xmlns="http://www.w3.org/2000/svg"></svg>
     <div id="aviso" class="hide"></div>
     <div id="vozTxt" class="hide"></div>
     <div id="estadoVoz" class="hide"></div>
@@ -719,6 +732,21 @@ body.inmersivo #bPantalla{opacity:.55}
     <button id="sesGuardar" class="on">💾 Esténcil de cada sesión</button><button id="sesImprimir">📏 Imprimir una sesión</button></div>
 </div>
 
+<input type="file" id="pzArch" accept="image/*" multiple class="hide">
+<div id="pzMenu" class="hide"><div class="hoja"></div></div>
+<div id="pzEd" class="hide pant">
+  <div class="iaTop"><b id="pzEdT">📍 Ajustar pieza</b><span class="nota" style="margin:0;flex:1">Un dedo mueve la pieza · dos dedos la agrandan y giran · si se ve doble, no calza · en "Diferencia" lo que calza se pone negro</span><button id="pzEdCerrar">✕</button></div>
+  <div class="pantCuerpo"><div class="iaLienzo"><canvas id="pzCv"></canvas></div></div>
+  <div class="pantBarra">
+    <span class="seg" id="pzMover"><button data-v="pieza" class="on">✋ Mover pieza</button><button data-v="vista">🔍 Mover vista</button></span>
+    <span class="seg" id="pzLook"><button data-v="mitad" class="on">Encima</button><button data-v="dif">Diferencia</button><button data-v="ocultar">Ocultar</button></span>
+    <button id="pzEsp">⇋ Espejo</button><button id="pzGirM">↺ ½°</button><button id="pzGirP">↻ ½°</button><button id="pzMenos">－</button><button id="pzMas">＋</button>
+    <button id="pzAuto">🎯 Automático</button>
+    <span class="nota" id="pzInfo" style="margin:0;flex:1"></span>
+    <button id="pzListo" class="on">✔ Listo</button>
+  </div>
+</div>
+
 <script>
 "use strict";
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -755,6 +783,7 @@ function cargarURL(url,fin,tol){
 
 function prepararImagen(img,tol,rest){
   if(S.gris&&typeof autoGuardar==='function')try{autoGuardar();}catch(_){}
+  if(typeof pzReset==='function')pzReset(rest?null:img);
   S.proyId=rest?rest.id:null;S.proyDefN=0;
   S.tolFondo=tol||0;$('#rFondo').value=S.tolFondo;$('#vFondo').textContent=S.tolFondo;
   let w=img.naturalWidth,h=img.naturalHeight,mx=Math.max(w,h),k=rest?1:mx<1400?Math.min(1600/mx,3):Math.min(1,MAXLADO/mx);
@@ -1087,6 +1116,7 @@ function cuadricula(on,segundos=0){
       if(S.tocar){const r=L.getBoundingClientRect();
         const ix=Math.floor((e.clientX-r.left-V.x)/V.s),iy=Math.floor((e.clientY-r.top-V.y)/V.s);
         if(ix>=0&&iy>=0&&ix<S.W&&iy<S.H)tocarHueco(iy*S.W+ix);}
+      else if(typeof pzTocar==='function'&&pzTocar(e.clientX,e.clientY)){}
       else if(ahora-ultimoTap<300)ajustarVista();
       ultimoTap=ahora;}
     ini=pts.size?estado():null;};
@@ -2376,6 +2406,7 @@ function ejecutarVozBase(t,hechos){
   if(has('deja de escuchar','para de escuchar')){ponerConversacion(false);return 'En pausa';}
   if(has('pantalla completa','esconde los botones','oculta los botones','quita los botones','esconde todo','modo limpio','pantalla limpia','sin botones','oculta el menu','esconde el menu')){pantallaCompleta(true);return 'Pantalla completa';}
   if(has('muestra los botones','pon los botones','ensename los botones','muestrame los botones','sal de pantalla completa','quita la pantalla completa','muestra el menu','abre el menu','botones')){pantallaCompleta(false);return 'Botones visibles';}
+  {const r=typeof pzVoz==='function'?pzVoz(t):null;if(r)return r;}
   // imagen detrás del esténcil en Ver capas
   if(S.tab!=='est'&&has('imagen detras','imagen de fondo','imagen atras','imagen debajo','foto detras','foto de fondo','foto atras')){
     const off=pre('quit','saca','ocult','apag','retir')||has('no','sin');ponerVerImg(!off);
@@ -3068,6 +3099,7 @@ function guardarProyecto(silencio){
     huecos:(S.huecos||[]).slice(),edits:S.edits||[],foto:fotoEstado(),ayuda:S.ayuda,
     prompt:PROMPT_ACTUAL===PROMPT_GEMINI?'':PROMPT_ACTUAL,desc:($('#txtDescP').value||''),
     ses:(typeof SES!=='undefined'&&SES.clave===(S.proyId||'x')+':'+S.W+'x'+S.H)?SES.masks.map(m=>m?m.toDataURL('image/png'):''):[],
+    piezas:typeof pzSerializar==='function'?pzSerializar():null,
     gem:G?{cv:lienzoAPng(G.cv),orig:G.cvOrig?lienzoAPng(G.cvOrig):'',w:G.w,h:G.h,cx:G.cx,cy:G.cy,s:G.s,r:G.r,fx:!!G.fx,ini:G.ini}:null};
   const meta={id:p.id,nombre:p.nombre,fecha:p.fecha};
   let ok=false;try{ok=proyEscribir(p.id,JSON.stringify(p),meta);}catch(e){logD('💾 '+e);}
@@ -3104,6 +3136,7 @@ function abrirProyecto(id){
         if(p.foto){try{volverEstado(p.foto);}catch(e){logD('💾 vista: '+e);}}
         if(p.ses&&p.ses.some(Boolean)){SES.clave=(S.proyId||'x')+':'+S.W+'x'+S.H;SES.masks=[];
           p.ses.forEach((u,i)=>{if(!u)return;const c=document.createElement('canvas');c.width=S.W;c.height=S.H;SES.masks[i]=c;iaImg(u).then(im=>c.getContext('2d').drawImage(im,0,0));});}
+        if(typeof pzRestaurar==='function')pzRestaurar(p.piezas);
         PROY.ultimaHuella=proyHuella();
         try{localStorage.setItem('proyUltimo',p.id);}catch(_){}
         aviso('Proyecto "'+S.nombre+'" abierto tal como lo guardaste',2500);
@@ -4275,6 +4308,475 @@ $('#iaHojaB').onclick=()=>{
 
 $$('#menuG [data-ir]').forEach(b=>b.onclick=e=>{e.stopPropagation();$('#menuG').classList.add('hide');const t=b.dataset.ir;
   if(t==='estencil'){$('#menuE').classList.remove('hide');return;}$('#'+t).click();});
+
+/* ---------- 🧩 Piezas: la completa + las piezas originales de las que está hecha ---------- */
+// Un diseño grande pierde detalle porque la app lo procesa a 1800 px. Aquí se suben también las piezas
+// originales (rostro, rosa, reloj…). La app ubica cada una dentro de la completa (OpenCV: puntos ORB +
+// RANSAC de similitud: posición, tamaño, giro y espejo) y se puede ajustar a mano. Cada pieza se abre en su
+// pestaña con todo su detalle y sus propias capas, igual que la completa. "Rearmar en alta" pega el detalle de
+// cada pieza en la completa, solo donde la pieza se ve (lo que otra pieza tapa se respeta).
+const PZ={piezas:[],act:-1,comp:null,marcar:true,orig:null,cambios:0,enComp:false,docActivo:null,antes:null,enVoz:false};
+const PZ_LADO=1800, PZ_ALTA=3200;
+// lo que NO cambia al pasar de una pestaña a otra (preferencias de vista y de esténcil)
+const PZ_COMPART=new Set(['tab','herr','modo','vista','fantasma','contorno','tocar','opImg','verImg','sinBloques','ayuda','tinta','sombras',
+  'suave','minLen','grosor','conLineas','opLineas','estFondo','sens','zona','destino','pincel','proyId','defTam','defFuerza','rafImg','rafAy',
+  'flash','estGros','estilos','estIncl','gemRelleno']);
+const pzClon=v=>v&&typeof v==='object'?(Array.isArray(v)?v.slice():null):v;
+const PZ_BASE=(()=>{const o={};for(const k in S)if(!PZ_COMPART.has(k))o[k]=pzClon(S[k]);return o;})();
+const pzEsc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
+
+/* documentos: S guarda la pestaña activa; las demás quedan guardadas aparte */
+function pzTomar(){const o={};for(const k in S)if(!PZ_COMPART.has(k))o[k]=S[k];return {S:o,V:{x:V.x,y:V.y,s:V.s},prompt:PROMPT_ACTUAL,hist:HIST.slice()};}
+function pzPoner(d){for(const k of Object.keys(S))if(!PZ_COMPART.has(k)&&!(k in d.S))delete S[k];
+  Object.assign(S,d.S);V.x=d.V.x;V.y=d.V.y;V.s=d.V.s;PROMPT_ACTUAL=d.prompt;HIST.length=0;HIST.push(...d.hist);}
+function pzLiberar(o){for(const k of ['capa','borde','fondo','fondoBordes','grisSuave','lineas','lineasCv','trazos','trazosCv','autoCv','gemCache','fusion'])if(k in o)o[k]=null;}
+function pzCompDoc(){return PZ.act<0||PZ.enComp?S:PZ.comp.S;}
+function pzDocDe(i){if(i===PZ.act)return PZ.enComp?PZ.docActivo.S:S;const p=PZ.piezas[i];return p&&p.doc?p.doc.S:null;}
+function pzConCompleta(fn){ // corre fn con la completa en S (guardar proyecto) y vuelve a la pieza
+  if(PZ.act<0||PZ.enComp||!PZ.comp)return fn();
+  const cur=pzTomar();PZ.enComp=true;PZ.docActivo=cur;pzPoner(PZ.comp);
+  try{return fn();}finally{PZ.comp=pzTomar();pzPoner(cur);PZ.enComp=false;PZ.docActivo=null;}
+}
+function pzReset(img){
+  if(PZ.act>=0&&PZ.comp){const n=S.nombre;pzPoner(PZ.comp);S.nombre=n;}
+  Object.assign(PZ,{piezas:[],act:-1,comp:null,orig:img||null,cambios:0,antes:null,enComp:false,docActivo:null,marcar:true});
+  pzPintarTira();pzOverlay();
+}
+
+/* geometría: el centro de la pieza cae en (cx,cy) de la completa, escala s, giro r, espejo fx */
+function pzAComp(p,x,y){const c=p.col,u0=(x-p.w/2)*(c.fx?-1:1),u1=y-p.h/2,co=Math.cos(c.r)*c.s,si=Math.sin(c.r)*c.s;return [c.cx+co*u0-si*u1,c.cy+si*u0+co*u1];}
+function pzAPieza(p,X,Y){const c=p.col,dx=X-c.cx,dy=Y-c.cy,co=Math.cos(-c.r)/c.s,si=Math.sin(-c.r)/c.s,u0=co*dx-si*dy,u1=si*dx+co*dy;return [(c.fx?-u0:u0)+p.w/2,u1+p.h/2];}
+function pzEsquinas(p){const b=p.caja;return [[b[0],b[1]],[b[2],b[1]],[b[2],b[3]],[b[0],b[3]]].map(q=>pzAComp(p,q[0],q[1]));}
+
+/* cargar piezas */
+function pzDesdeImagen(img,nombre){
+  let w=img.naturalWidth,h=img.naturalHeight;const k=Math.min(1,PZ_LADO/Math.max(w,h));w=Math.max(1,Math.round(w*k));h=Math.max(1,Math.round(h*k));
+  const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(img,0,0,w,h);
+  const d=x.getImageData(0,0,w,h).data;c.width=0;
+  const g=new Uint8Array(w*h),al=new Uint8Array(w*h);let transp=0;
+  for(let i=0,j=0;i<g.length;i++,j+=4){const a=d[j+3],v=(d[j]*299+d[j+1]*587+d[j+2]*114)/1000;g[i]=(v*a+255*(255-a))/255+.5|0;al[i]=a;if(a<250)transp++;}
+  let dentro;
+  if(transp>g.length*.01){dentro=new Uint8Array(w*h);for(let i=0;i<g.length;i++)dentro[i]=al[i]>=128?1:0;}
+  else dentro=pzSinFondo(g,w,h);
+  return pzNueva(nombre,g,w,h,dentro);
+}
+function pzSinFondo(g,w,h){ // JPG sin transparencia: el blanco que toca los bordes es fondo
+  const fuera=new Uint8Array(w*h),pila=new Int32Array(w*h);let p=0;
+  const sem=i=>{if(!fuera[i]&&g[i]>=238){fuera[i]=1;pila[p++]=i;}};
+  for(let x=0;x<w;x++){sem(x);sem((h-1)*w+x);}for(let y=0;y<h;y++){sem(y*w);sem(y*w+w-1);}
+  while(p){const i=pila[--p],x=i%w;if(x>0)sem(i-1);if(x<w-1)sem(i+1);if(i>=w)sem(i-w);if(i<w*(h-1))sem(i+w);}
+  const dentro=new Uint8Array(w*h);let n=0;for(let i=0;i<dentro.length;i++){dentro[i]=fuera[i]?0:1;n+=dentro[i];}
+  if(n<dentro.length*.03)dentro.fill(1);return dentro;
+}
+function pzNueva(nombre,g,w,h,dentro){
+  let x0=w,y0=h,x1=-1,y1=-1;for(let y=0,i=0;y<h;y++)for(let x=0;x<w;x++,i++)if(dentro[i]){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;}
+  if(x1<0){x0=0;y0=0;x1=w-1;y1=h-1;}
+  return {id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),nombre,g,w,h,dentro,caja:[x0,y0,x1+1,y1+1],col:null,coincide:null,tono:null,ajustes:null,doc:null};
+}
+function pzAgregar(){if(!S.gris)return;if(PZ.act>=0)irPieza(-1,true);$('#pzArch').click();}
+$('#pzArch').onchange=e=>{const fs=[...e.target.files];e.target.value='';if(!fs.length)return;
+  Promise.all(fs.map(f=>new Promise(ok=>{const u=URL.createObjectURL(f),im=new Image();
+    im.onload=()=>{URL.revokeObjectURL(u);try{ok(pzDesdeImagen(im,(f.name||'pieza').replace(/\.[^.]+$/,'').replace(/[_-]+/g,' ').trim().slice(0,24)||'pieza'));}catch(_){ok(null);}};
+    im.onerror=()=>{URL.revokeObjectURL(u);ok(null);};im.src=u;})))
+  .then(ps=>{ps=ps.filter(Boolean);if(!ps.length){aviso('No pude abrir esas imágenes',2500);return;}
+    PZ.piezas.push(...ps);PZ.cambios++;PZ.marcar=true;pzPintarTira();pzUbicarVarias(ps);});};
+
+/* ubicar automático con OpenCV (se carga solo cuando hace falta: pesa 13 MB) */
+let PZ_CV=null;
+function pzCV(){ if(PZ_CV)return PZ_CV;
+  PZ_CV=new Promise((ok,mal)=>{
+    const listo=m=>{try{if(m&&m.then)delete m.then;}catch(_){}ok(m);};
+    if(window.cv&&window.cv.Mat){ok(window.cv);return;}
+    const s=document.createElement('script');s.src='opencv.js';s.async=true;
+    s.onload=()=>{const m=window.cv;if(!m){mal('opencv.js no cargó');return;}
+      if(m.Mat){listo(m);return;} if(m instanceof Promise||typeof m.then==='function'){m.then(listo);return;}
+      m.onRuntimeInitialized=()=>listo(m);};
+    s.onerror=()=>mal('falta opencv.js');document.head.appendChild(s);});
+  PZ_CV.catch(()=>{PZ_CV=null;});return PZ_CV;}
+function pzUbicarCV(cv,comp,pz){
+  const matDe=(g,w,h)=>{const m=new cv.Mat(h,w,cv.CV_8UC1);m.data.set(g);return m;};
+  const achicar=(m,lado)=>{const k=lado/Math.max(m.cols,m.rows);if(k>=1)return {m:m.clone(),k:1};
+    const o=new cv.Mat();cv.resize(m,o,new cv.Size(Math.round(m.cols*k),Math.round(m.rows*k)),0,0,cv.INTER_AREA);return {m:o,k};};
+  const detectar=(m,n,mask)=>{const o=new cv.ORB(n,1.2,8,21,0,2,cv.ORB_HARRIS_SCORE,21,12),kp=new cv.KeyPointVector(),des=new cv.Mat(),mk=mask||new cv.Mat();
+    o.detectAndCompute(m,mk,kp,des);o.delete();if(!mask)mk.delete();
+    const pts=[];for(let i=0;i<kp.size();i++){const p=kp.get(i).pt;pts.push([p.x,p.y]);}kp.delete();return {pts,des};};
+  const C0=matDe(comp.g,comp.w,comp.h),Cs=achicar(C0,1600);C0.delete();
+  const dc=detectar(Cs.m,6000);Cs.m.delete();
+  const P0=matDe(pz.g,pz.w,pz.h),M0=new cv.Mat(pz.h,pz.w,cv.CV_8UC1);{const d=M0.data;for(let i=0;i<d.length;i++)d[i]=pz.dentro[i]?255:0;}
+  const bf=new cv.BFMatcher(cv.NORM_HAMMING,false);
+  let mejor=null;const mx=Math.max(pz.w,pz.h),lados=[1100,700,450,280,180].filter(L=>L<=mx*1.05);if(!lados.length)lados.push(mx);
+  const pcx=pz.w/2,pcy=pz.h/2;
+  try{
+    for(const L of lados){
+      for(const fx of [false,true]){
+        const Ps=achicar(P0,L),mk=new cv.Mat();cv.resize(M0,mk,new cv.Size(Ps.m.cols,Ps.m.rows),0,0,cv.INTER_NEAREST);
+        if(fx){cv.flip(Ps.m,Ps.m,1);cv.flip(mk,mk,1);}
+        const dp=detectar(Ps.m,2500,mk);const w2=Ps.m.cols;Ps.m.delete();mk.delete();
+        if(dp.pts.length<8||dc.pts.length<8){dp.des.delete();continue;}
+        const mm=new cv.DMatchVectorVector();bf.knnMatch(dp.des,dc.des,mm,2);dp.des.delete();
+        const pares=[];
+        for(let i=0;i<mm.size();i++){const v=mm.get(i);if(v.size()<2){v.delete();continue;}const a=v.get(0),b=v.get(1);v.delete();
+          if(a.distance<0.82*b.distance){let [x,y]=dp.pts[a.queryIdx];if(fx)x=w2-1-x;x/=Ps.k;y/=Ps.k;
+            const q=dc.pts[a.trainIdx];pares.push([[fx?-(x-pcx):(x-pcx),y-pcy],[q[0]/Cs.k,q[1]/Cs.k]]);}}
+        mm.delete();
+        const r=pzRansac(pares,4/Cs.k);
+        if(r&&(!mejor||r.inl>mejor.inl))mejor={...r,fx};
+      }
+      if(mejor&&mejor.inl>=150)break; // ya está clarísimo
+    }
+  }finally{bf.delete();P0.delete();M0.delete();dc.des.delete();}
+  if(!mejor||mejor.inl<10)return null;
+  return {cx:mejor.tx,cy:mejor.ty,s:mejor.s,r:mejor.r,fx:mejor.fx,inl:mejor.inl};
+}
+function pzRansac(pares,tol){ // similitud q = a·u + t con 2 puntos al azar; luego mínimos cuadrados con los que calzan
+  const n=pares.length;if(n<6)return null;
+  let mejor=0,best=null;const t2=tol*tol;let sem=12345;const rnd=()=>{sem=(sem*1103515245+12345)&0x7fffffff;return sem/0x7fffffff;};
+  const cuenta=(a,b,tx,ty,t)=>{let c=0;for(let i=0;i<n;i++){const [u,q]=pares[i],x=a*u[0]-b*u[1]+tx-q[0],y=b*u[0]+a*u[1]+ty-q[1];if(x*x+y*y<t)c++;}return c;};
+  for(let it=0;it<3000;it++){
+    const i=(rnd()*n)|0,j=(rnd()*n)|0;if(i===j)continue;
+    const [u1,q1]=pares[i],[u2,q2]=pares[j],dux=u2[0]-u1[0],duy=u2[1]-u1[1],dqx=q2[0]-q1[0],dqy=q2[1]-q1[1],den=dux*dux+duy*duy;if(den<400)continue;
+    const a=(dqx*dux+dqy*duy)/den,b=(dqy*dux-dqx*duy)/den,s=Math.hypot(a,b);if(s<.02||s>8)continue;
+    const tx=q1[0]-(a*u1[0]-b*u1[1]),ty=q1[1]-(b*u1[0]+a*u1[1]),c=cuenta(a,b,tx,ty,t2);if(c>mejor){mejor=c;best=[a,b,tx,ty];}
+  }
+  if(!best)return null;
+  for(let pas=0;pas<2;pas++){const [a,b,tx,ty]=best,ins=[];
+    for(const [u,q] of pares){const x=a*u[0]-b*u[1]+tx-q[0],y=b*u[0]+a*u[1]+ty-q[1];if(x*x+y*y<t2*2.25)ins.push([u,q]);}
+    if(ins.length<4)break;
+    let ux0=0,uy0=0,qx0=0,qy0=0;for(const [u,q] of ins){ux0+=u[0];uy0+=u[1];qx0+=q[0];qy0+=q[1];}ux0/=ins.length;uy0/=ins.length;qx0/=ins.length;qy0/=ins.length;
+    let sa=0,sb=0,su=0;for(const [u,q] of ins){const ux=u[0]-ux0,uy=u[1]-uy0,qx=q[0]-qx0,qy=q[1]-qy0;sa+=ux*qx+uy*qy;sb+=ux*qy-uy*qx;su+=ux*ux+uy*uy;}
+    const a2=sa/su,b2=sb/su;best=[a2,b2,qx0-(a2*ux0-b2*uy0),qy0-(b2*ux0+a2*uy0)];}
+  const [a,b,tx,ty]=best;return {inl:cuenta(a,b,tx,ty,t2),s:Math.hypot(a,b),r:Math.atan2(b,a),tx,ty};
+}
+function pzUbicarUna(cv,p){
+  const c=pzCompDoc(),r=pzUbicarCV(cv,{g:c.gris,w:c.W,h:c.H},p);
+  if(r){p.col={cx:r.cx,cy:r.cy,s:r.s,r:r.r,fx:r.fx};pzMedir(p);}
+  return !!r;
+}
+const pzEspera=()=>new Promise(r=>setTimeout(r,40));
+async function pzUbicarVarias(ps){
+  const box=$('#cargando');box.classList.remove('hide');let ok=0;
+  try{box.textContent='Cargando el ubicador de piezas…';await pzEspera();const cv=await pzCV();
+    for(let n=0;n<ps.length;n++){const p=ps[n];box.textContent=`Ubicando pieza ${n+1} de ${ps.length}: ${p.nombre}…`;await pzEspera();
+      try{if(pzUbicarUna(cv,p))ok++;}catch(e){logD('🧩 '+e);}}
+    const malas=ps.filter(p=>!p.col||(p.coincide!=null&&p.coincide<55));
+    aviso(malas.length?`Ubiqué bien ${ps.length-malas.length} de ${ps.length}. Revisa ${malas.map(p=>'"'+p.nombre+'"').join(', ')}: toca su pestaña dos veces → Ajustar posición`
+      :ps.length===1?`Listo: "${ps[0].nombre}" quedó ubicada (coincide ${ps[0].coincide}%). Tócala en la completa o en su pestaña para abrirla.`
+      :`Listo: las ${ps.length} piezas quedaron ubicadas. Toca una en la completa o en su pestaña para abrirla.`,6000);
+  }catch(e){aviso('No pude cargar el ubicador automático ('+e+'). Puedes ubicarlas a mano: toca la pestaña dos veces → Ajustar posición',5000);logD('🧩 cv '+e);}
+  finally{box.classList.add('hide');box.textContent='Procesando…';PZ.cambios++;pzPintarTira();pzOverlay();}
+}
+// qué tanto calza la pieza con la completa (y el ajuste de tono completa ≈ g·pieza + o)
+function pzMedir(p){
+  const c=pzCompDoc();if(!p.col||!c.gris){p.coincide=null;return;}
+  const cs=c.grisSuave||desenfocar(c.gris,c.W,c.H,2),rr=Math.max(1,Math.min(12,Math.round(2/p.col.s)));
+  if(!p.suave||p.suaveR!==rr||p.suaveDe!==p.g){p.suave=desenfocar(p.g,p.w,p.h,rr);p.suaveR=rr;p.suaveDe=p.g;}
+  const paso=Math.max(2,Math.round(Math.max(p.w,p.h)/160)),A=[],B=[];
+  for(let y=p.caja[1];y<p.caja[3];y+=paso)for(let x=p.caja[0];x<p.caja[2];x+=paso){const i=y*p.w+x;if(!p.dentro[i])continue;
+    const [X,Y]=pzAComp(p,x,y),xi=X|0,yi=Y|0;if(xi<0||yi<0||xi>=c.W||yi>=c.H)continue;A.push(p.suave[i]);B.push(cs[yi*c.W+xi]);}
+  const n=A.length;if(n<20){p.coincide=0;p.tono=null;return;}
+  let g=1,o=0;{let sx=0,sy=0,sxx=0,sxy=0;for(let i=0;i<n;i++){sx+=A[i];sy+=B[i];sxx+=A[i]*A[i];sxy+=A[i]*B[i];}
+    const den=n*sxx-sx*sx;if(den>0){g=(n*sxy-sx*sy)/den;o=(sy-g*sx)/n;}if(!(g>.6&&g<1.6)){g=1;o=0;}}
+  let bien=0;for(let i=0;i<n;i++)if(Math.abs(g*A[i]+o-B[i])<26)bien++;
+  p.coincide=Math.round(bien*100/n);p.tono=[g,o];
+}
+
+/* cambiar de pestaña */
+function pzDocNuevo(p){ // S pasa a ser la pieza, con los mismos tonos que la completa
+  const c=PZ.comp?PZ.comp.S:S,nombre=(c.nombre||'diseño')+' · '+p.nombre;
+  for(const k of Object.keys(S))if(!PZ_COMPART.has(k))delete S[k];
+  for(const k in PZ_BASE)S[k]=pzClon(PZ_BASE[k]);
+  const a=p.ajustes||{N:c.N,rep:c.rep,piel:c.piel,cortes:(c.cortes||[]).slice(),cortesManual:true,tolFondo:0,huecos:[]};
+  Object.assign(S,{nombre,W:p.w,H:p.h,gris:p.g,N:a.N,rep:a.rep,piel:a.piel,cortes:(a.cortes||[]).slice(),cortesManual:!!a.cortesManual,
+    tolFondo:a.tolFondo||0,huecos:(a.huecos||[]).slice(),edits:a.edits||[],gem:null,gemGros:GEM_ORIG,fuente:'auto',vis:[],actual:0,defHist:[],estPila:[],alinHist:[]});
+  PROMPT_ACTUAL=PROMPT_GEMINI;HIST.length=0;
+}
+function irPieza(i,sync){
+  if(!S.gris||i===PZ.act||i>=PZ.piezas.length||(i>=0&&!PZ.piezas[i]))return;
+  if(S.tocar)modoTocar(false);
+  {const b=$('#segHerr [data-v=ver]');if(S.herr&&S.herr!=='ver'&&b)b.click();}
+  const vis=S.vis.slice(),act=S.actual,N=S.N,cur=pzTomar();
+  if(PZ.act<0)PZ.comp=cur;else{pzLiberar(cur.S);PZ.piezas[PZ.act].doc=cur;}
+  PZ.act=i;
+  const d=i<0?PZ.comp:PZ.piezas[i].doc;
+  if(d){pzPoner(d);if(i<0)PZ.comp=null;else PZ.piezas[i].doc=null;}else pzDocNuevo(PZ.piezas[i]);
+  if(S.N===N&&vis.length===N){S.vis=vis;S.actual=act;} // las mismas capas a la vista en todas las pestañas
+  const cv=$('#cv');cv.width=S.W;cv.height=S.H;
+  const fin=()=>{if(!S.grisSuave)S.grisSuave=desenfocar(S.gris,S.W,S.H,2);
+    if(!S.capa||!S.fondo){calcFondo();calcCapas();}else{dibujarCapas();dibujarCortes();}
+    pzSincronizarUI();if(d)aplicarVista();else ajustarVista();pintar();pzPintarTira();};
+  if(sync)fin();else ocupado(fin);
+}
+function pzSincronizarUI(){
+  $$('#segN button').forEach(b=>b.classList.toggle('on',+b.dataset.v===S.N));
+  $$('#segRep button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.rep));
+  $('#rPiel').value=S.piel;$('#vPiel').textContent=S.piel;$('#rFondo').value=S.tolFondo;$('#vFondo').textContent=S.tolFondo;
+  const g=!!S.gem;['#filaGemGros','#filaGemRell','#filaAyuda','#filaFuente'].forEach(id=>{const e=$(id);if(e)e.style.display=g?'flex':'none';});
+  ['#bAlinear','#bDeformar'].forEach(id=>{const e=$(id);if(e)e.style.display=g?'':'none';});
+  $$('#segFuente button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.fuente));
+  const gg=S.gemGros||GEM_ORIG;$('#rGemGros').value=gg;$('#vGemGros').textContent=gg+(gg===GEM_ORIG?' orig':'');
+  $('#titulo').textContent=S.nombre;
+  if(S.tab==='est')dibujarEstCapas();
+}
+// la pieza tapa lo que está fuera de su silueta: ahí es fondo (contorno y sin tinta)
+{const _cf=calcFondo;calcFondo=function(){_cf();
+  if(PZ.act>=0&&!PZ.enComp){const p=PZ.piezas[PZ.act];if(p&&p.dentro&&p.g===S.gris&&S.fondo){const f=S.fondo,dn=p.dentro;for(let i=0;i<f.length;i++)if(!dn[i])f[i]=1;}}};}
+// girar: las piezas no se giran solas; si se gira la completa, las piezas giran con ella
+{const _gi=girarImagen;girarImagen=function(modo){
+  if(PZ.act>=0)return 'Para girar, vuelve a la pestaña Completa';
+  if(!S.gris)return '';const W=S.W,H=S.H,r=_gi(modo);
+  const Pc=(x,y)=>modo==='der'?[H-y,x]:modo==='izq'?[y,W-x]:modo==='180'?[W-x,H-y]:[W-x,y],da=modo==='der'?Math.PI/2:modo==='izq'?-Math.PI/2:modo==='180'?Math.PI:0;
+  for(const p of PZ.piezas){if(!p.col)continue;const c=p.col,[cx,cy]=Pc(c.cx,c.cy);p.col={...c,cx,cy,r:modo==='espejo'?-c.r:c.r+da,fx:modo==='espejo'?!c.fx:c.fx};}
+  PZ.orig=null;PZ.antes=null;if(PZ.piezas.length)PZ.cambios++;pzOverlay();return r;};}
+{const _av=aplicarVista;aplicarVista=function(){_av();pzOverlay();};}
+
+/* tira de pestañas */
+function pzPintarTira(){
+  const t=$('#piezas'),hay=PZ.piezas.length>0;if(!t)return;t.classList.toggle('hide',!hay);$('#bPiezas').classList.toggle('on',hay);t.innerHTML='';if(!hay)return;
+  const chip=(txt,i,warn)=>{const b=document.createElement('button');b.textContent=txt;if(i===PZ.act)b.classList.add('on');if(warn)b.classList.add('warn');
+    let lp=0,largo=false;
+    b.onpointerdown=()=>{largo=false;clearTimeout(lp);lp=setTimeout(()=>{largo=true;pzMenu(i);},550);};
+    b.onpointerup=b.onpointercancel=()=>clearTimeout(lp);
+    b.onclick=()=>{if(largo)return;if(i===PZ.act)pzMenu(i);else irPieza(i);};
+    t.appendChild(b);return b;};
+  chip('🖼 Completa',-1);
+  PZ.piezas.forEach((p,i)=>{const mala=!p.col||(p.coincide!=null&&p.coincide<55);chip(`${i+1} · ${p.nombre}${mala?' ⚠':''}`,i,mala);});
+  const mas=document.createElement('button');mas.textContent='＋';mas.title='Agregar piezas';mas.onclick=pzAgregar;t.appendChild(mas);
+  const on=t.querySelector('.on');if(on)on.scrollIntoView({block:'nearest',inline:'nearest'});
+}
+$('#bPiezas').onclick=()=>pzMenu(PZ.act);
+
+/* marcas de las piezas sobre la completa */
+function pzOverlay(){
+  const s=$('#pzSvg');if(!s)return;
+  const ver=PZ.act<0&&PZ.marcar&&S.W&&PZ.piezas.some(p=>p.col)&&!$('#editor').classList.contains('hide');
+  s.classList.toggle('hide',!ver);if(!ver)return;
+  s.setAttribute('width',S.W);s.setAttribute('height',S.H);s.setAttribute('viewBox',`0 0 ${S.W} ${S.H}`);
+  s.style.transform=`translate(${V.x}px,${V.y}px) scale(${V.s})`;
+  const k=1/V.s;let h='';
+  PZ.piezas.forEach((p,i)=>{if(!p.col)return;const q=pzEsquinas(p),top=[(q[0][0]+q[1][0]+q[2][0]+q[3][0])/4,(q[0][1]+q[1][1]+q[2][1]+q[3][1])/4],mala=p.coincide!=null&&p.coincide<55,col=mala?'#ffb547':'#c9a46a';
+    h+=`<polygon points="${q.map(z=>z[0].toFixed(1)+','+z[1].toFixed(1)).join(' ')}" fill="rgba(201,164,106,.07)" stroke="${col}" stroke-width="${2*k}" stroke-dasharray="${9*k} ${6*k}"/>`+
+      `<text x="${top[0]}" y="${top[1]+5*k}" font-size="${15*k}" font-family="system-ui,sans-serif" font-weight="700" fill="${col}" stroke="#0e0f11" stroke-width="${3.5*k}" paint-order="stroke" text-anchor="middle">${i+1} · ${pzEsc(p.nombre)}${mala?' ⚠':''}</text>`;});
+  s.innerHTML=h;
+}
+function pzTocar(cx,cy){ // tocar una pieza marcada en la completa la abre
+  if(PZ.act>=0||!PZ.marcar||!PZ.piezas.length||S.tab==='est')return false;
+  const r=$('#lienzo').getBoundingClientRect(),X=(cx-r.left-V.x)/V.s,Y=(cy-r.top-V.y)/V.s;
+  let mejor=-1,area=Infinity;
+  PZ.piezas.forEach((p,i)=>{if(!p.col)return;const [x,y]=pzAPieza(p,X,Y),b=p.caja;
+    if(x<b[0]||y<b[1]||x>=b[2]||y>=b[3])return;const a=(b[2]-b[0])*(b[3]-b[1])*p.col.s*p.col.s;if(a<area){area=a;mejor=i;}});
+  if(mejor<0)return false;irPieza(mejor);return true;
+}
+
+/* menú de una pestaña */
+function pzMenu(i){
+  const m=$('#pzMenu'),h=m.querySelector('.hoja');let html='';
+  if(i<0){
+    html=`<div class="ht">🧩 Piezas del diseño</div>`+(PZ.piezas.length?'':`<div class="nota" style="margin:0">Sube las imágenes originales de las piezas con las que armaste el diseño (rostro, rosa, reloj…). La app las ubica dentro de la completa y cada una se abre en su pestaña con todo su detalle y sus capas.</div>`)+
+      `<button class="big" data-a="agregar">＋ Agregar piezas<small>Puedes elegir varias a la vez · PNG sin fondo funciona mejor</small></button>`;
+    if(PZ.piezas.length)html+=`<button class="big" data-a="marcar">🔲 Marcar piezas en la completa: ${PZ.marcar?'sí':'no'}<small>Con las marcas, tocar una pieza la abre</small></button>
+      <button class="big" data-a="rearmar">🧩 Rearmar la completa en alta<small>Pega el detalle de cada pieza donde se ve; lo que otra pieza tapa se respeta</small></button>
+      <button class="big" data-a="ubicar">🎯 Ubicar todas otra vez</button>`;
+    if(PZ.antes)html+=`<button class="big" data-a="deshacer">↩ Deshacer el rearmado</button>`;
+  }else{const p=PZ.piezas[i];
+    html=`<div class="ht">${i+1} · ${pzEsc(p.nombre)}${p.col?(p.coincide!=null?` · coincide ${p.coincide}%`:''):' · sin ubicar'}</div>`+
+      (i!==PZ.act?`<button class="big" data-a="abrir">▶ Abrir esta pieza</button>`:'')+
+      `<button class="big" data-a="ajustar">📍 Ajustar posición<small>Dónde va dentro de la completa: lugar, tamaño, giro, espejo</small></button>
+      <button class="big" data-a="ubicar1">🎯 Ubicar automático</button>
+      <button class="big" data-a="nombre">✏ Cambiar nombre</button>
+      <button class="big" data-a="quitar">🗑 Quitar esta pieza</button>`+
+      (PZ.act===i?`<button class="big" data-a="volver">🖼 Volver a la completa</button>`:'');}
+  html+=`<button class="big" data-a="cerrar">Cerrar</button>`;
+  h.innerHTML=html;m.classList.remove('hide');
+  h.querySelectorAll('[data-a]').forEach(b=>b.onclick=e=>{e.stopPropagation();m.classList.add('hide');pzAccion(b.dataset.a,i);});
+}
+$('#pzMenu').onclick=e=>{if(e.target.id==='pzMenu')e.target.classList.add('hide');};
+function pzAccion(a,i){const p=PZ.piezas[i];
+  if(a==='agregar')pzAgregar();
+  else if(a==='marcar'){PZ.marcar=!PZ.marcar;pzOverlay();aviso('Marcas de piezas: '+(PZ.marcar?'sí':'no'),1500);}
+  else if(a==='rearmar')pzRearmar();
+  else if(a==='ubicar')pzUbicarVarias(PZ.piezas);
+  else if(a==='deshacer')pzDeshacerRearmado();
+  else if(a==='abrir')irPieza(i);
+  else if(a==='volver')irPieza(-1);
+  else if(a==='ajustar')pzAjustar(i);
+  else if(a==='ubicar1')pzUbicarVarias([p]);
+  else if(a==='nombre'){const n=prompt('Nombre de la pieza',p.nombre);if(n&&n.trim()){p.nombre=n.trim().slice(0,30);PZ.cambios++;
+    if(PZ.act===i){S.nombre=(PZ.comp&&PZ.comp.S.nombre||'diseño')+' · '+p.nombre;$('#titulo').textContent=S.nombre;}pzPintarTira();pzOverlay();}}
+  else if(a==='quitar'){if(!confirm('¿Quitar la pieza "'+p.nombre+'"? La completa no cambia.'))return;
+    if(PZ.act===i)irPieza(-1,true);PZ.piezas.splice(i,1);if(PZ.act>i)PZ.act--;PZ.cambios++;pzPintarTira();pzOverlay();}
+}
+
+/* 📍 ajustar a mano dónde va la pieza */
+const PZE={p:null,ini:null,k:1,x:0,y:0,modo:'pieza',look:'mitad',compCv:null,pzCv:null};
+function pzGrisACanvas(g,w,h,dentro){const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d'),im=x.createImageData(w,h),d=im.data;
+  for(let i=0,j=0;i<g.length;i++,j+=4){const v=g[i];d[j]=d[j+1]=d[j+2]=v;d[j+3]=dentro?(dentro[i]?255:0):255;}
+  x.putImageData(im,0,0);return c;}
+function pzAjustar(i){
+  const p=PZ.piezas[i];if(!p)return;const c=pzCompDoc();
+  PZE.p=p;PZE.ini=p.col?{...p.col}:null;
+  if(!p.col)p.col={cx:c.W/2,cy:c.H/2,s:Math.min(c.W/p.w,c.H/p.h)*.5,r:0,fx:false};
+  PZE.compCv=pzGrisACanvas(c.gris,c.W,c.H,null);PZE.pzCv=pzGrisACanvas(p.g,p.w,p.h,p.dentro);
+  $('#pzEdT').textContent='📍 Ajustar "'+p.nombre+'"';$('#pzEd').classList.remove('hide');
+  requestAnimationFrame(()=>{pzEdEncuadrar();pzEdPintar();});
+}
+function pzEdEncuadrar(){
+  const box=$('#pzCv').parentElement,W=box.clientWidth,H=box.clientHeight,q=pzEsquinas(PZE.p),c=pzCompDoc();
+  let x0=Math.min(...q.map(z=>z[0])),x1=Math.max(...q.map(z=>z[0])),y0=Math.min(...q.map(z=>z[1])),y1=Math.max(...q.map(z=>z[1]));
+  const mx=(x1-x0)*.3+20,my=(y1-y0)*.3+20;x0=Math.max(-mx,x0-mx);y0=Math.max(-my,y0-my);x1=Math.min(c.W+mx,x1+mx);y1=Math.min(c.H+my,y1+my);
+  PZE.k=Math.min(W/(x1-x0),H/(y1-y0));PZE.x=(W-(x1+x0)*PZE.k)/2;PZE.y=(H-(y1+y0)*PZE.k)/2;
+}
+function pzEdPintar(){
+  const p=PZE.p;if(!p)return;const cv=$('#pzCv'),box=cv.parentElement,d=devicePixelRatio||1,W=box.clientWidth,H=box.clientHeight;
+  if(cv.width!==Math.round(W*d)||cv.height!==Math.round(H*d)){cv.width=Math.round(W*d);cv.height=Math.round(H*d);cv.style.width=W+'px';cv.style.height=H+'px';}
+  const x=cv.getContext('2d');x.setTransform(d,0,0,d,0,0);x.fillStyle='#fff';x.fillRect(0,0,W,H);
+  x.setTransform(d*PZE.k,0,0,d*PZE.k,d*PZE.x,d*PZE.y);x.imageSmoothingQuality='high';x.drawImage(PZE.compCv,0,0);
+  const c=p.col;
+  if(PZE.look!=='ocultar'){x.save();x.translate(c.cx,c.cy);x.rotate(c.r);x.scale(c.fx?-c.s:c.s,c.s);
+    if(PZE.look==='dif'){x.globalCompositeOperation='difference';x.drawImage(PZE.pzCv,-p.w/2,-p.h/2);}
+    else{x.globalAlpha=.55;x.drawImage(PZE.pzCv,-p.w/2,-p.h/2);}
+    x.restore();}
+  x.setTransform(d,0,0,d,0,0);const q=pzEsquinas(p).map(z=>[z[0]*PZE.k+PZE.x,z[1]*PZE.k+PZE.y]);
+  x.strokeStyle='#c9a46a';x.lineWidth=2;x.setLineDash([8,5]);x.beginPath();q.forEach((z,i)=>i?x.lineTo(z[0],z[1]):x.moveTo(z[0],z[1]));x.closePath();x.stroke();x.setLineDash([]);
+  $('#pzInfo').innerHTML=`Tamaño ${(c.s*100).toFixed(1)}% · giro ${(c.r*180/Math.PI).toFixed(1)}°${c.fx?' · espejo':''}`+(p.coincide!=null?` · <b style="color:${p.coincide<55?'#ffb547':'#7fd69b'}">coincide ${p.coincide}%</b>`:'');
+}
+function pzEdCambio(){PZE.p.coincide=null;pzEdPintar();clearTimeout(PZE.t);PZE.t=setTimeout(()=>{if(PZE.p){pzMedir(PZE.p);pzEdPintar();}},250);}
+{const cv=$('#pzCv'),pts=new Map();let ini=null;
+  const est=()=>{const p=[...pts.values()],n=p.length;if(!n)return null;const cx=p.reduce((s,q)=>s+q.x,0)/n,cy=p.reduce((s,q)=>s+q.y,0)/n;
+    return {n,cx,cy,d:n>1?Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y):0,a:n>1?Math.atan2(p[1].y-p[0].y,p[1].x-p[0].x):0};};
+  const foto=()=>({e:est(),c:{...PZE.p.col},v:{k:PZE.k,x:PZE.x,y:PZE.y}});
+  cv.addEventListener('pointerdown',e=>{if(!PZE.p)return;cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});ini=foto();});
+  cv.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId)||!PZE.p)return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    const a=est();if(!ini||a.n!==ini.e.n){ini=foto();return;}const r=cv.getBoundingClientRect();
+    if(PZE.modo==='pieza'){const c=PZE.p.col;c.cx=ini.c.cx+(a.cx-ini.e.cx)/PZE.k;c.cy=ini.c.cy+(a.cy-ini.e.cy)/PZE.k;
+      if(a.n>1&&ini.e.d>0){c.s=Math.max(.005,ini.c.s*a.d/ini.e.d);c.r=ini.c.r+(a.a-ini.e.a);}pzEdCambio();}
+    else{const kk=a.n>1&&ini.e.d>0?a.d/ini.e.d:1,ns=Math.max(.02,Math.min(60,ini.v.k*kk)),f=ns/ini.v.k,px=ini.e.cx-r.left,py=ini.e.cy-r.top;
+      PZE.k=ns;PZE.x=px-(px-ini.v.x)*f+(a.cx-ini.e.cx);PZE.y=py-(py-ini.v.y)*f+(a.cy-ini.e.cy);pzEdPintar();}});
+  const fin=e=>{pts.delete(e.pointerId);ini=pts.size&&PZE.p?foto():null;};
+  cv.addEventListener('pointerup',fin);cv.addEventListener('pointercancel',fin);
+  cv.addEventListener('wheel',e=>{e.preventDefault();if(!PZE.p)return;const k=e.deltaY<0?1.1:1/1.1;
+    if(PZE.modo==='pieza'){PZE.p.col.s*=k;pzEdCambio();return;}
+    const r=cv.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top;PZE.x=px-(px-PZE.x)*k;PZE.y=py-(py-PZE.y)*k;PZE.k*=k;pzEdPintar();},{passive:false});
+  new ResizeObserver(()=>{if(!$('#pzEd').classList.contains('hide'))pzEdPintar();}).observe(cv.parentElement);}
+seg('#pzMover',v=>{PZE.modo=v;});
+seg('#pzLook',v=>{PZE.look=v;pzEdPintar();});
+$('#pzEsp').onclick=()=>{PZE.p.col.fx=!PZE.p.col.fx;pzEdCambio();};
+$('#pzGirM').onclick=()=>{PZE.p.col.r-=Math.PI/360;pzEdCambio();};
+$('#pzGirP').onclick=()=>{PZE.p.col.r+=Math.PI/360;pzEdCambio();};
+$('#pzMenos').onclick=()=>{PZE.p.col.s/=1.005;pzEdCambio();};
+$('#pzMas').onclick=()=>{PZE.p.col.s*=1.005;pzEdCambio();};
+$('#pzAuto').onclick=async()=>{const p=PZE.p,box=$('#pzInfo');box.textContent='Buscando la pieza en el diseño…';
+  try{const cv=await pzCV();await pzEspera();if(pzUbicarUna(cv,p)){pzEdEncuadrar();pzEdPintar();}else{pzEdPintar();aviso('No la encontré sola: colócala tú encima de donde va',3500);}}
+  catch(e){box.textContent='No pude cargar el ubicador: '+e;}};
+function pzEdCerrar(guardar){const p=PZE.p;$('#pzEd').classList.add('hide');if(!p)return;
+  if(guardar){pzMedir(p);PZ.cambios++;}else p.col=PZE.ini?{...PZE.ini}:null;
+  if(!guardar&&p.col)pzMedir(p);
+  PZE.p=null;PZE.compCv=PZE.pzCv=null;pzPintarTira();pzOverlay();}
+$('#pzListo').onclick=()=>pzEdCerrar(true);
+$('#pzEdCerrar').onclick=()=>pzEdCerrar(false);
+{const atras=window.onNativeBack;window.onNativeBack=()=>{
+  if(!$('#pzEd').classList.contains('hide')){pzEdCerrar(false);return true;}
+  if(!$('#pzMenu').classList.contains('hide')){$('#pzMenu').classList.add('hide');return true;}
+  return atras();};}
+
+/* 🧩 rearmar la completa en alta con el detalle de las piezas */
+function pzPegar(B,Bs,W2,H2,K,p){
+  const c=p.col,sK=c.s*K,rr=Math.max(1,Math.min(16,Math.round(1/c.s))),ps=desenfocar(p.g,p.w,p.h,rr),[tg,to]=p.tono||[1,0];
+  const q=pzEsquinas(p).map(z=>[z[0]*K,z[1]*K]);
+  const x0=Math.max(0,Math.floor(Math.min(...q.map(z=>z[0])))),x1=Math.min(W2,Math.ceil(Math.max(...q.map(z=>z[0])))),
+        y0=Math.max(0,Math.floor(Math.min(...q.map(z=>z[1])))),y1=Math.min(H2,Math.ceil(Math.max(...q.map(z=>z[1]))));
+  if(x1<=x0||y1<=y0)return false;
+  const bw=x1-x0,bh=y1-y0,wt=new Uint8Array(bw*bh),val=new Uint8Array(bw*bh),ok=new Uint8Array(bw*bh);
+  const co=Math.cos(-c.r)/sK,si=Math.sin(-c.r)/sK,cxK=c.cx*K,cyK=c.cy*K,pw=p.w,ph=p.h,g=p.g,dn=p.dentro;let n=0;
+  for(let y=y0;y<y1;y++){const dy=y+.5-cyK;for(let x=x0;x<x1;x++){
+    const dx=x+.5-cxK;let u=co*dx-si*dy;const v=si*dx+co*dy;if(c.fx)u=-u;
+    const px=u+pw/2-.5,py=v+ph/2-.5;if(px<0||py<0||px>pw-1||py>ph-1)continue;
+    const ix=px|0,iy=py|0,fx=px-ix,fy=py-iy,i=iy*pw+ix;if(!dn[(py+.5|0)*pw+(px+.5|0)])continue;
+    const i2=ix<pw-1?i+1:i,i3=iy<ph-1?i+pw:i,i4=ix<pw-1?i3+1:i3;
+    const s1=(g[i]*(1-fx)+g[i2]*fx)*(1-fy)+(g[i3]*(1-fx)+g[i4]*fx)*fy,s2=(ps[i]*(1-fx)+ps[i2]*fx)*(1-fy)+(ps[i3]*(1-fx)+ps[i4]*fx)*fy;
+    const j=(y-y0)*bw+(x-x0),dif=Math.abs(tg*s2+to-Bs[y*W2+x]);
+    wt[j]=dif<=18?255:dif>=40?0:255*(40-dif)/22;val[j]=Math.max(0,Math.min(255,tg*s1+to));ok[j]=1;if(wt[j]>128)n++;}}
+  const ws=desenfocar(wt,bw,bh,Math.max(1,Math.round(K))); // borde suave
+  for(let y=0;y<bh;y++)for(let x=0;x<bw;x++){const j=y*bw+x;if(!ok[j])continue;const w=ws[j];if(!w)continue;const b=(y+y0)*W2+x+x0;B[b]=(B[b]*(255-w)+val[j]*w)/255+.5|0;}
+  return n>50;
+}
+async function pzRearmar(){
+  if(PZ.act>=0)irPieza(-1,true);
+  const ps=PZ.piezas.filter(p=>p.col);if(!ps.length){aviso('Primero ubica las piezas',2500);return;}
+  const W=S.W,H=S.H,Kq=Math.min(Math.max(...ps.map(p=>1/p.col.s)),PZ_ALTA/Math.max(W,H),4);
+  if(Kq<1.12){aviso('La completa ya tiene tanto detalle como las piezas: no hace falta rearmarla',3500);return;}
+  const box=$('#cargando');box.textContent='Rearmando en alta…';box.classList.remove('hide');await pzEspera();
+  try{
+    for(const p of ps)pzMedir(p);
+    const W2=Math.round(W*Kq),H2=Math.round(H*Kq),K=W2/W;
+    const c=document.createElement('canvas');c.width=W2;c.height=H2;const x=c.getContext('2d',{willReadFrequently:true});
+    x.fillStyle='#fff';x.fillRect(0,0,W2,H2);x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';
+    const o=PZ.orig,mismaForma=o&&Math.abs(o.naturalWidth/o.naturalHeight-W/H)<.01;
+    x.drawImage(mismaForma&&Math.max(o.naturalWidth,o.naturalHeight)>Math.max(W,H)*1.05?o:pzGrisACanvas(S.gris,W,H,null),0,0,W2,H2);
+    const d=x.getImageData(0,0,W2,H2).data;c.width=0;const B=new Uint8Array(W2*H2);
+    for(let i=0,j=0;i<B.length;i++,j+=4)B[i]=(d[j]*299+d[j+1]*587+d[j+2]*114)/1000|0;
+    const Bs=desenfocar(B,W2,H2,Math.max(1,Math.round(K)));let n=0;
+    for(let k=0;k<ps.length;k++){box.textContent=`Rearmando en alta: pieza ${k+1} de ${ps.length}…`;await pzEspera();if(pzPegar(B,Bs,W2,H2,K,ps[k]))n++;}
+    // pasar todo a la nueva resolución
+    PZ.antes={doc:pzTomar(),cols:PZ.piezas.map(p=>p.col?{...p.col}:null),orig:PZ.orig};
+    const hu=(S.huecos||[]).map(i=>{const a=i%W,b=(i/W)|0;return Math.min(H2-1,Math.round((b+.5)*K))*W2+Math.min(W2-1,Math.round((a+.5)*K));});
+    const eds=(S.edits||[]).map(ed=>({...ed,ancho:ed.ancho?ed.ancho*K:ed.ancho,pts:ed.pts.map(([a,b])=>[a*K,b*K])}));
+    const gem=S.gem?{...S.gem,cx:S.gem.cx*K,cy:S.gem.cy*K,s:S.gem.s*K,cvs:{},baseSb:null}:null;
+    Object.assign(S,{W:W2,H:H2,gris:B,grisSuave:desenfocar(B,W2,H2,2),huecos:hu,edits:eds,gem,lineas:null,lineasCv:null,trazos:null,trazosCv:null,
+      fusion:null,autoCv:null,autoKey:'',gemCache:null,estPila:[],alinHist:[],capa:null,proyDefN:(S.proyDefN||0)+1});
+    for(const p of PZ.piezas)if(p.col)p.col={...p.col,cx:p.col.cx*K,cy:p.col.cy*K,s:p.col.s*K};
+    PZ.orig=null;PZ.cambios++;
+    const cv=$('#cv');cv.width=W2;cv.height=H2;calcFondo();calcCapas();ajustarVista();pintar();
+    aviso(`Completa rearmada: ${W}×${H} → ${W2}×${H2} px con el detalle de ${n} pieza${n===1?'':'s'}. Si no te gusta: 🧩 → Deshacer el rearmado`,6000);
+  }catch(e){aviso('No pude rearmar: '+e,4000);logD('🧩 rearmar '+e);}
+  finally{box.classList.add('hide');box.textContent='Procesando…';}
+}
+function pzDeshacerRearmado(){
+  const a=PZ.antes;if(!a)return;if(PZ.act>=0)irPieza(-1,true);
+  pzPoner(a.doc);PZ.piezas.forEach((p,i)=>{if(i<a.cols.length)p.col=a.cols[i];});PZ.orig=a.orig;PZ.antes=null;PZ.cambios++;
+  const cv=$('#cv');cv.width=S.W;cv.height=S.H;dibujarCapas();dibujarCortes();pzSincronizarUI();ajustarVista();pintar();aviso('Rearmado deshecho',2000);
+}
+
+/* proyecto: las piezas se guardan con la completa */
+function pzPng(g,w,h,dentro){const c=pzGrisACanvas(g,w,h,dentro),u=c.toDataURL('image/png');c.width=0;return u;}
+function pzSerializar(){
+  if(!PZ.piezas.length)return null;
+  return PZ.piezas.map((p,i)=>{const d=pzDocDe(i),g=d&&d.gris?d.gris:p.g,w=d&&d.gris?d.W:p.w,h=d&&d.gris?d.H:p.h;
+    if(!(p.png&&p.pngDe===g)){p.png=pzPng(g,w,h,w===p.w&&h===p.h?p.dentro:null);p.pngDe=g;}
+    const a=d?{N:d.N,rep:d.rep,piel:d.piel,cortes:(d.cortes||[]).slice(),cortesManual:!!d.cortesManual,tolFondo:d.tolFondo||0,huecos:(d.huecos||[]).slice(),edits:d.edits||[]}:p.ajustes;
+    return {id:p.id,nombre:p.nombre,w,h,img:p.png,col:p.col,coincide:p.coincide,tono:p.tono,ajustes:a};});
+}
+function pzFirma(){return JSON.stringify([PZ.cambios,PZ.piezas.map((p,i)=>{const d=pzDocDe(i);
+  return [p.id,p.nombre,p.col,d?[d.N,d.piel,d.rep,d.cortes,d.cortesManual,d.tolFondo,(d.huecos||[]).length,(d.edits||[]).length]:0];})]);}
+{const _g=guardarProyecto;guardarProyecto=function(s){return pzConCompleta(()=>_g(s));};}
+{const _h=proyHuella;proyHuella=function(){return pzConCompleta(_h)+'|'+pzFirma();};}
+function pzRestaurar(arr){
+  if(!arr||!arr.length)return;const id=S.proyId;
+  Promise.all(arr.map(q=>cargarImg(q.img).then(im=>{if(!im)return null;
+    const w=q.w,h=q.h,c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);
+    const d=x.getImageData(0,0,w,h).data;c.width=0;const g=new Uint8Array(w*h),dn=new Uint8Array(w*h);
+    for(let i=0,j=0;i<g.length;i++,j+=4){dn[i]=d[j+3]>=128?1:0;g[i]=dn[i]?d[j]:255;}
+    const p=pzNueva(q.nombre||'pieza',g,w,h,dn);Object.assign(p,{id:q.id||p.id,col:q.col||null,coincide:q.coincide??null,tono:q.tono||null,ajustes:q.ajustes||null});return p;}).catch(()=>null)))
+  .then(ps=>{if(S.proyId!==id||PZ.act>=0)return;PZ.piezas=ps.filter(Boolean);PZ.marcar=true;pzPintarTira();pzOverlay();PROY.ultimaHuella=proyHuella();});
+}
+
+/* voz: "pieza 2", "abre la rosa", "vuelve a la completa", "abre la rosa solo capa 2 y 3" */
+function pzVoz(t){
+  if(!PZ.piezas.length||PZ.enVoz)return null;
+  const VERBO=/ (abre|abreme|abrir|abrela|muestra|muestrame|ensename|ve a|vete a|vuelve a|vuelvete a|regresa a|regresate a|volver a|pasa a|pasate a|ir a|cambia a|pon) /;
+  let i=null,resto=t;
+  if(/ (pieza|diseno|tatuaje) complet[ao] /.test(t)||(VERBO.test(t)&&/ (la |el )?completa /.test(t)&&!/ pantalla completa /.test(t))){i=-1;resto=t.replace(/ (la |el )?(pieza |imagen |diseno |tatuaje |vista )?complet[ao] /,' ');}
+  if(i===null){const m=t.match(/ pieza (?:numero )?(\d+|uno|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez) /);
+    if(m){const n=/^\d+$/.test(m[1])?+m[1]:({...NUM,siete:7,ocho:8,nueve:9,diez:10})[m[1]];if(n>=1&&n<=PZ.piezas.length){i=n-1;resto=t.replace(m[0],' ');}}}
+  if(i===null&&VERBO.test(t)){let mejor=0;
+    PZ.piezas.forEach((p,k)=>{const ws=norm(p.nombre).trim().split(' ').filter(w=>w.length>=3&&!/^\d+$/.test(w));if(!ws.length)return;
+      const c=ws.filter(w=>t.includes(' '+w+' ')).length/ws.length;if(c>mejor&&c>=.5){mejor=c;i=k;}});
+    if(i!==null)for(const w of norm(PZ.piezas[i].nombre).trim().split(' '))resto=resto.replace(' '+w+' ',' ');}
+  if(i===null||(i<0&&PZ.act<0))return null;
+  irPieza(i,true);
+  let r=i<0?'Pieza completa':`Pieza ${i+1}: ${PZ.piezas[i].nombre}`;
+  if(/ capas? /.test(resto)){PZ.enVoz=true;try{const r2=ejecutarVoz(resto);if(r2)r+=' · '+r2;}finally{PZ.enVoz=false;}}
+  return r;
+}
 </script>
 </body>
 </html>
