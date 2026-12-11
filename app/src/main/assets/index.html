@@ -4387,6 +4387,11 @@ $('#pzArch').onchange=e=>{const fs=[...e.target.files];e.target.value='';if(!fs.
     im.onload=()=>{URL.revokeObjectURL(u);try{ok(pzDesdeImagen(im,(f.name||'pieza').replace(/\.[^.]+$/,'').replace(/[_-]+/g,' ').trim().slice(0,24)||'pieza'));}catch(_){ok(null);}};
     im.onerror=()=>{URL.revokeObjectURL(u);ok(null);};im.src=u;})))
   .then(ps=>{ps=ps.filter(Boolean);if(!ps.length){aviso('No pude abrir esas imágenes',2500);return;}
+    // no repetir una pieza que ya está (misma imagen)
+    const firma=p=>{const o=[p.w,p.h];for(let k=1;k<64;k++)o.push(p.g[Math.floor(p.g.length*k/64)]>>3);return o.join(',');};
+    const ya=new Set(PZ.piezas.map(firma)),rep=[];ps=ps.filter(p=>{const f=firma(p);if(ya.has(f)){rep.push(p.nombre);return false;}ya.add(f);return true;});
+    if(rep.length)aviso(`"${rep.join('", "')}" ya estaba${rep.length>1?'n':''} entre las piezas: no la${rep.length>1?'s':''} agregué otra vez`,4000);
+    if(!ps.length)return;
     PZ.piezas.push(...ps);PZ.cambios++;PZ.marcar=true;pzPintarTira();pzUbicarVarias(ps);});};
 
 /* ubicar automático con OpenCV (se carga solo cuando hace falta: pesa 13 MB) */
@@ -4895,6 +4900,34 @@ function pzEstPanel(){
   if(b){const sig=S.tab+'|'+PZ.act+'|'+PZ.estOn+'|'+PZ.piezas.map(p=>p.id+(p.col?1:0)).join(',');if(b.dataset.sig!==sig){b.dataset.sig=sig;pzEstPanel();}}
   return _p();};}
 {const _ub=pzPintarTira;pzPintarTira=function(){_ub();const b=$('#pzEstBox');if(b)b.dataset.sig='';};}
+
+/* ---------- líneas de Gemini con piezas: cada una a su dueño ---------- */
+// En la completa solo cabe un juego de líneas de Gemini. Si hay piezas, al importar se pregunta de quién son:
+// las de una pieza se guardan en su pestaña (y salen en su lugar en el esténcil grande) sin tocar las de la completa.
+function pzElegirDestinoLineas(img){
+  const m=$('#pzMenu'),h=m.querySelector('.hoja'),tiene=i=>{const d=pzDocDe(i);return !!(d&&d.gem);};
+  h.innerHTML=`<div class="ht">¿De quién son estas líneas?</div><div class="nota" style="margin:0">Cada pieza guarda sus propias líneas de Gemini y en el esténcil grande salen en su lugar.</div>`+
+    `<button class="big" data-d="-1">🖼 De la completa${S.gem?'<small>Reemplaza las que ya tiene la completa (↶ Deshacer las recupera)</small>':''}</button>`+
+    PZ.piezas.map((p,i)=>p.col?`<button class="big" data-d="${i}">${i+1} · ${pzEsc(p.nombre)}${tiene(i)?'<small>Reemplaza las que ya tiene esta pieza (↶ Deshacer las recupera)</small>':''}</button>`:'').join('')+
+    `<button class="big" data-d="x">Cancelar</button>`;
+  m.classList.remove('hide');
+  h.querySelectorAll('[data-d]').forEach(b=>b.onclick=e=>{e.stopPropagation();m.classList.add('hide');const d=b.dataset.d;if(d==='x')return;
+    img._pzOk=true;
+    if(d==='-1'){ocupado(()=>importarGemini(img));return;}
+    const i=+d;irPieza(i,true);
+    ocupado(()=>{importarGemini(img);aviso(`Líneas puestas en "${PZ.piezas[i].nombre}": ajústalas sobre la pieza y toca Listo. Al volver a Completa salen en su lugar.`,6000);});});
+}
+{const _ig=importarGemini;importarGemini=function(img){
+  if(PZ.act<0&&!PZ.enComp&&!PZ.enPieza&&PZ.piezas.some(p=>p.col)&&!img._pzOk){pzElegirDestinoLineas(img);return;}
+  const previo=S.gem?{gem:S.gem,fuente:S.fuente,gemGros:S.gemGros}:null;
+  _ig(img);
+  if(previo)estPila({t:'gemPrevio',a:previo});};}
+{const _de=deshacerEstencil;deshacerEstencil=function(){
+  const P=S.estPila||[],e=P[P.length-1];
+  if(S.tab==='est'&&e&&e.t==='gemPrevio'){P.pop();S.gem=e.a.gem;S.fuente=e.a.fuente;S.gemGros=e.a.gemGros;
+    limpiarGemCvs();S.fusion=null;S.lineasCv=null;S.gemCache=null;if(S.herr!=='ver'){const b=$('#segHerr [data-v=ver]');if(b)b.click();}
+    pzSincronizarUI();pintar();aviso('↶ Volvieron las líneas de Gemini anteriores',2500);return;}
+  return _de();};}
 </script>
 </body>
 </html>
