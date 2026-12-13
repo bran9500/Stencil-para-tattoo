@@ -27,7 +27,7 @@ public class FloatService extends Service {
 
     private static final String[][] MODES = {
         {"Ventana", "Lámpara", "Fresco", "Trípode"},
-        {"Mano", "Trípode"},
+        {"Mano", "Trípode", "Blackmagic"},
         {"Una vez"},
     };
 
@@ -43,14 +43,18 @@ public class FloatService extends Service {
              {"AF", "M, enfoca la figura"}, {"WB", "5200K"}},
         },
         { // VIDEO PRO
-            {{"ISO", "100-400 (manual)"}, {"S", "1/60"}, {"±", "no aplica en manual"},
+            {{"ISO", "100-400 buena luz · 800 poca"}, {"S", "1/60"}, {"±", "no aplica en manual"},
              {"AF", "MF, enfoca la figura"}, {"WB", "5200K (sin A)"},
              {"Lente", "W (T para detalle)"}, {"Calidad", "UHD 30 · 9:16"},
              {"Estab.", "ENCENDIDA"}},
-            {{"ISO", "100-400 (manual)"}, {"S", "1/60"}, {"±", "no aplica en manual"},
+            {{"ISO", "100-400 buena luz · 800 poca"}, {"S", "1/60"}, {"±", "no aplica en manual"},
              {"AF", "MF, enfoca la figura"}, {"WB", "5200K (sin A)"},
              {"Lente", "W (T para detalle)"}, {"Calidad", "UHD 30 · 9:16"},
              {"Estab.", "APAGADA"}},
+            {{"OBJ.", "22mm (principal, sin zoom)"}, {"F/S", "24 (o 30)"},
+             {"OBT.", "1/50 (1/60 si usas 30)"}, {"ISO", "800 · máx 1600"},
+             {"BAL. B.", "5600K, quita la A"}, {"TIN.", "0"},
+             {"Enfoque", "manual, toca el tatuaje"}, {"LUT", "apagado"}},
         },
         { // AJUSTES de la cámara (se ponen una sola vez)
             {{"Optimizador", "Priorizar calidad"}, {"Filtros", "ninguno"},
@@ -68,7 +72,8 @@ public class FloatService extends Service {
          "Seca el brillo con papel. Luz de lado.",
          "Temporizador 2 s. Si sale oscura: S 1/30."},
         {"Mantén el dedo en el tatuaje: AE/AF bloqueado.",
-         "Mantén el dedo en el tatuaje: AE/AF bloqueado."},
+         "Mantén el dedo en el tatuaje: AE/AF bloqueado.",
+         "Con lámpara de frente. Ladea la luz para evitar brillo. Con panel LED: ISO 200-400."},
         {"Se configuran una sola vez en ⚙ de la cámara."},
     };
     private static final String HISTO = "Histograma: que no toque el borde derecho. Si ISO pasa de 800, agrega luz.";
