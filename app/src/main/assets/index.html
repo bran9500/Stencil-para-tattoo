@@ -1180,7 +1180,7 @@ function estilosPorDefecto(N){ // 0 = más clara
 function estilosCroquis(N){return Array.from({length:N},(_,k)=>k>=N-2?'intermitente':'puntos');}
 function asegurarEst(){
   if(!S.estilos||S.estilos.length!==S.N){
-    if(S.sombras==='croquis'){S.estilos=estilosCroquis(S.N);S.estGros=Array(S.N).fill(2);S.estIncl=Array(S.N).fill(true);}
+    if(S.sombras==='croquis'){S.estilos=estilosCroquis(S.N);S.estGros=Array(S.N).fill(3);S.estIncl=Array(S.N).fill(true);}
     else{S.estilos=estilosPorDefecto(S.N);S.estGros=Array(S.N).fill(2);S.estIncl=Array.from({length:S.N},(_,k)=>!(k===0&&S.N>2));}}
 }
 function dibujarEstCapas(){
@@ -1542,7 +1542,7 @@ function trazar(ctx,o={}){
   for(let c=0;c<S.N;c++){ if(!S.estIncl[c])continue;
     let e=S.estilos[c]; if(e==='relleno'){if(!S.sinBloques)continue;e='continua';}
     const fl=!o.termica&&S.flash&&S.flash.k===c&&performance.now()<S.flash.hasta;
-    estiloTrazo(ctx,e,Math.max(minT,base*S.estGros[c]*.6)*(fl?1.3:1),fl?'#ff2d55':col(c),o.termica);
+    estiloTrazo(ctx,e,Math.max(minT,base*S.estGros[c]*.6*(S.sombras==='croquis'?1.8:1))*(fl?1.3:1),fl?'#ff2d55':col(c),o.termica);
     ctx.beginPath();
     const minG=e==='guia'?Math.max(S.W,S.H)/(S.guiaLargo||70):0; // en modo guía se saltan los trazos muy cortos (ruido)
     for(const pl0 of LS[c]){if(minG&&largo(pl0)<minG)continue;const pl=e==='guia'?suavizarPl(pl0):pl0;ctx.moveTo(pl[0][0],pl[0][1]);for(let i=1;i<pl.length;i++)ctx.lineTo(pl[i][0],pl[i][1]);}
@@ -1924,8 +1924,10 @@ $('#bGemRell').onclick=()=>{ponerRellGem(!S.gemRelleno);ocupado(pintar);};
 $('#bGuia').onclick=()=>{if(!S.W){aviso('Primero abre el diseño',2500);return;}
   asegurarEst();
   // un croquis por cada capa (las que tengas: 3, 4, 5…): claras = puntos · las dos más oscuras = intermitente
-  S.estilos=estilosCroquis(S.N);S.estIncl=Array(S.N).fill(true);
+  S.estilos=estilosCroquis(S.N);S.estIncl=Array(S.N).fill(true);S.estGros=Array(S.N).fill(3);
   if(S.sinBloques===false)ponerSinBloques(true,true);
+  // sin Gemini se apagan las 'líneas del dibujo' automáticas (dan esos patrones claros sin sentido); con Gemini, sus líneas mandan
+  if(!S.gem&&S.conLineas){S.conLineas=false;$('#cLineas').checked=false;}
   S.croq=S.croq||4; S.sombras='croquis'; try{localStorage.setItem('sombras3','croquis');}catch(_){}
   $$('#segSombras button').forEach(b=>b.classList.toggle('on',b.dataset.v==='croquis'));
   if(S.gem){S.ayuda=90;$('#rAyuda').value=90;$('#vAyuda').textContent='90%';try{localStorage.setItem('ayuda',90);}catch(_){}}

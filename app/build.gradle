@@ -10,8 +10,8 @@ android {
         applicationId 'com.ktrsis.capas.stencil'
         minSdk 29
         targetSdk 35
-        versionCode 55
-        versionName '0.55-lab'
+        versionCode 56
+        versionName '0.56-lab'
     }
 
     signingConfigs {
