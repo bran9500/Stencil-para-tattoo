@@ -1177,7 +1177,7 @@ S.estilos=null; S.estIncl=null;
 function estilosPorDefecto(N){ // 0 = más clara
   return Array.from({length:N},(_,k)=>k===N-1?'fina':k===N-2?'intermitente':'puntos');
 }
-function estilosCroquis(N){return Array.from({length:N},(_,k)=>k>=N-2?'intermitente':'puntos');}
+function estilosCroquis(N){return Array.from({length:N},(_,k)=>k===N-1?'fina':k===N-2?'intermitente':'puntos');}
 function asegurarEst(){
   if(!S.estilos||S.estilos.length!==S.N){
     if(S.sombras==='croquis'){S.estilos=estilosCroquis(S.N);S.estGros=Array(S.N).fill(3);S.estIncl=Array(S.N).fill(true);}
@@ -1310,7 +1310,9 @@ function calcLineasCroquis(){
   const amin=Math.round(n*(.0008/q)), r=Math.max(1,Math.round(diag*.0009*(11-q)/6)), minLen=diag*(.022-.0017*q), eps=diag*.0006;
   const W2=w+2,H2=h+2,lin=[];
   for(let c=0;c<S.N;c++){
-    const m=new Uint8Array(n);for(let i=0;i<n;i++)m[i]=cap[i]!==255&&cap[i]>=c?1:0;
+    // cada capa = el borde de la zona que ves en Ver capas (Ir sumando) al llegar a esa capa: tonos de la 1 a la c.
+    // la última (todas sumadas) es el contorno de la figura.
+    const m=new Uint8Array(n);for(let i=0;i<n;i++)m[i]=cap[i]!==255&&(c===S.N-1||cap[i]<=c)?1:0;
     quitarIslas(m,w,h,amin);
     const f=new Float32Array(n);for(let i=0;i<n;i++)f[i]=m[i]?0:255;
     const fs=desenfocarF(f,w,h,r);
