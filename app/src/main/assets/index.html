@@ -2008,7 +2008,8 @@ function dibujarGem(ctx,fuente){
 // líneas del dibujo según la fuente elegida, en negro con transparencia (lienzo del tamaño del diseño)
 function lienzoLineasBase(){
   const c=lienzoTemp('linBase',S.W,S.H),x=c.getContext('2d');
-  const usarGem=S.gem&&(S.fuente==='gemini'||S.fuente==='ambas'), usarAuto=!S.gem||S.fuente==='auto'||S.fuente==='ambas';
+  const croq=S.sombras==='croquis'; // en croquis nunca van las líneas automáticas (salen como grietas sobre la piel): solo las de Gemini
+  const usarGem=S.gem&&(croq||S.fuente==='gemini'||S.fuente==='ambas'), usarAuto=!croq&&(!S.gem||S.fuente==='auto'||S.fuente==='ambas');
   if(usarAuto) x.drawImage(lienzoTrazos(),0,0);
   if(usarGem) x.drawImage(gemGrueso(),0,0);
   return c;
