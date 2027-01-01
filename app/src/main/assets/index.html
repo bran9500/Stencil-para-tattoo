@@ -1914,9 +1914,10 @@ function importarGemini(img){
   $('#filaFuente').style.display='flex';$('#bAlinear').style.display='';$('#bDeformar').style.display='';
   $$('#segFuente button').forEach(b=>b.classList.toggle('on',b.dataset.v==='gemini'));
   if(!S.conLineas){S.conLineas=true;$('#cLineas').checked=true;}
-  if(MODO_P!=='lineas'){S.ayuda=0;$('#rAyuda').value=0;$('#vAyuda').textContent='0%';S.gemGros=GEM_ORIG;$('#rGemGros').value=GEM_ORIG;$('#vGemGros').textContent=GEM_ORIG+' orig';S.gemCache=null;}
+  if(S.sombras==='croquis'){S.ayuda=90;$('#rAyuda').value=90;$('#vAyuda').textContent='90%';S.fusion=null;} // croquis + Gemini: se mezclan
+  else if(MODO_P!=='lineas'){S.ayuda=0;$('#rAyuda').value=0;$('#vAyuda').textContent='0%';S.gemGros=GEM_ORIG;$('#rGemGros').value=GEM_ORIG;$('#vGemGros').textContent=GEM_ORIG+' orig';S.gemCache=null;}
   elegirHerr('alinear');
-  aviso(MODO_P!=='lineas'?'Stencil completo de Gemini: la app no le agrega sombras. Ajusta con los dedos hasta que calce y toca Listo':'Ajusta con los dedos hasta que calce y toca Listo',4500);
+  aviso(S.sombras==='croquis'?'Líneas de Gemini sobre el croquis de sombras. Ajusta con los dedos hasta que calce y toca Listo':MODO_P!=='lineas'?'Stencil completo de Gemini: la app no le agrega sombras. Ajusta con los dedos hasta que calce y toca Listo':'Ajusta con los dedos hasta que calce y toca Listo',4500);
 }
 $('#rGemGros').oninput=e=>{const v=+e.target.value;S.gemGros=v;$('#vGemGros').textContent=v+(v===GEM_ORIG?' orig':'');S.gemCache=null;
   clearTimeout(tEst);tEst=setTimeout(()=>ocupado(pintar),150);};
