@@ -322,6 +322,7 @@ body.inmersivo #bPantalla{opacity:.55}
       </div>
       <div class="fila">
         <button id="bPrompt" style="flex:1">📋 Prompt Gemini</button>
+        <button id="bPrompt2" style="flex:1">🌓 Paso 2: sombras</button>
         <button id="bImportG" style="flex:1">⬆ Importar líneas</button>
         <input type="file" id="archivoG" accept="image/*" class="hide">
       </div>
@@ -655,6 +656,8 @@ body.inmersivo #bPantalla{opacity:.55}
     <div class="nota" style="margin:0" id="notaModoP">Gemini hace el stencil entero: contornos con línea fina, bordes de sombra con línea entrecortada y degradados con puntos. La app no le agrega nada: solo lo calzas sobre tu diseño.</div>
     <div class="nota" style="margin:0">1) Copia el prompt. 2) Abre Gemini, adjunta tu imagen original en la mejor calidad y pega el prompt. 3) Guarda la imagen que te dé y aquí toca "Importar líneas". Si Gemini cambia algo (un ojo, un dedo), pídele: "Only fix the eye: trace it exactly like the original, don't change anything else".</div>
     <input id="txtDescP" placeholder="Opcional: ¿qué hay en la imagen? (ej. mujer con dos máscaras de teatro)" style="background:var(--bg);color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit;font-size:13px">
+    <div class="fila" style="margin:0"><button id="bPaso1" class="on" style="flex:1">1️⃣ Paso 1: calco</button><button id="bPaso2" style="flex:1">🌓 Paso 2: sombras</button></div>
+    <div class="nota hide" id="notaPaso2" style="margin:0">Úsalo cuando Gemini te dé las líneas pero le falten las sombras: en el mismo chat de Gemini, adjunta otra vez tu imagen original, pega este prompt y envíalo. Así agrega líneas entrecortadas y puntos sin tocar las líneas que ya quedaron bien.</div>
     <button id="bPersonalizar">✨ Personalizar para esta imagen</button>
     <textarea id="txtPrompt"></textarea>
     <div class="fila" style="margin:0">
@@ -1765,6 +1768,10 @@ Use the same red for everything.`;
 const PROMPT_GEMINI_Z=PROMPT_REGLAS_Z+`
 
 Output only the finished stencil. `+PROMPT_FINAL;
+const PROMPT_SOMBRAS=`Keep every existing line of this stencil EXACTLY as it is: do not move, redraw, thicken, recolor or remove any line. Now ADD the shadow map on top of it, based on the shading of the ORIGINAL image I attached (use it only as a shading guide, do not copy its tones):
+- DASHED lines = the border of every shadow zone, exactly where the shadow begins in the original. Long dashes for the darkest shadows, short dashes for medium shadows. Typical places: eye sockets, under the eyebrows, sides and underside of the nose, under the lower lip, under the chin and jaw, neck shadows, where hair meets skin, armpits, clothing folds, cast shadows, and the darker areas inside any tattoos, ornaments or objects.
+- DOTS (stipple) = the soft mid-tone gradients: cheeks, temples, sides of the forehead, neck, chest, shoulders, arms and any soft gradient in the original. More dots near the darker areas, fewer toward the light, none on highlights.
+- Use the same color and the same thin line weight as the existing lines. No gray, no fills, no solid black areas, no new details, no background. Output only the updated stencil.`;
 let MODO_P='completo'; try{MODO_P=localStorage.getItem('modoPrompt')||'completo';}catch(_){}
 const reglasP=()=>MODO_P==='completo'?PROMPT_REGLAS_C:MODO_P==='zonas'?PROMPT_REGLAS_Z:PROMPT_REGLAS;
 const generalP=()=>MODO_P==='completo'?PROMPT_GEMINI_C:MODO_P==='zonas'?PROMPT_GEMINI_Z:PROMPT_GEMINI;
@@ -1773,7 +1780,7 @@ let PROMPT_ACTUAL=generalP();
 function marcarModoP(){$$('#segModoP button').forEach(b=>b.classList.toggle('on',b.dataset.v===MODO_P));
   $('#notaModoP').textContent=MODO_P==='completo'?'Gemini hace el stencil entero: contornos con línea fina, bordes de sombra con línea entrecortada y degradados con puntos. La app no le agrega nada: solo lo calzas sobre tu diseño.':MODO_P==='zonas'?'Calco en línea roja fina, ideal para fotos de referencia: contornos y el borde de 4 zonas de tono (negro sólido, oscuros, claros y luces). La app no le agrega nada.':'Gemini solo hace las líneas y la app le completa las sombras con sus puntos y líneas (la forma de antes).';}
 setTimeout(()=>{marcarModoP();seg('#segModoP',v=>{MODO_P=v;try{localStorage.setItem('modoPrompt',v);}catch(_){}marcarModoP();PROMPT_ACTUAL=generalP();$('#txtPrompt').value=PROMPT_ACTUAL;if(S.W&&listoProv('gemini'))personalizarPrompt();});},0);
-$('#bPrompt').onclick=()=>{$('#txtPrompt').value=PROMPT_ACTUAL;$('#menuP').classList.remove('hide');
+$('#bPrompt').onclick=()=>{pasoP(1);$('#txtPrompt').value=PROMPT_ACTUAL;$('#menuP').classList.remove('hide');
   if(esGeneral(PROMPT_ACTUAL)&&S.W&&listoProv('gemini'))personalizarPrompt();};
 function imagenParaIA(){ // la imagen en gris, a 1024 px, como JPG
   const M=768,k=Math.min(1,M/Math.max(S.W,S.H)),w=Math.round(S.W*k),h=Math.round(S.H*k);
@@ -1814,7 +1821,7 @@ function personalizarPrompt(){
       ir(modelos,i+1);});
   };
   const terminar=(t,err)=>{if(fin)return;fin=true;clearInterval(reloj);b.disabled=false;b.textContent='✨ Personalizar otra vez';
-    PROMPT_ACTUAL=t?reglasP()+'\n\n'+t+'\n\n'+(MODO_P!=='lineas'?'Output only the finished stencil. ':'')+PROMPT_FINAL:generalP();$('#txtPrompt').value=PROMPT_ACTUAL;
+    PROMPT_ACTUAL=t?reglasP()+'\n\n'+t+'\n\n'+(MODO_P!=='lineas'?'Output only the finished stencil. ':'')+PROMPT_FINAL:generalP();if(!$('#bPaso2').classList.contains('on'))$('#txtPrompt').value=PROMPT_ACTUAL;
     aviso(t?'Prompt personalizado listo en '+Math.round((Date.now()-t0)/1000)+' s: cópialo y pégalo en Gemini con tu imagen':err,3500);};
   let rapido='';try{rapido=localStorage.getItem('modeloPrompt')||'';}catch(_){}
   const lista=()=>{const al=((IA.alternosDe||{}).gemini||[]);const m=modeloDe('gemini');
@@ -1824,6 +1831,11 @@ function personalizarPrompt(){
   else elegirModelo(ok=>ok?ir(lista(),0):terminar(null,'No pude conectar con Gemini. Uso el prompt general.'),'gemini',true);
 }
 $('#bPersonalizar').onclick=personalizarPrompt;
+function pasoP(n){$('#bPaso1').classList.toggle('on',n===1);$('#bPaso2').classList.toggle('on',n===2);
+  $('#notaPaso2').classList.toggle('hide',n!==2);$('#bPersonalizar').style.display=n===2?'none':'';$('#segModoP').style.display=n===2?'none':'';$('#notaModoP').style.display=n===2?'none':'';
+  $('#txtPrompt').value=n===2?PROMPT_SOMBRAS:PROMPT_ACTUAL;}
+$('#bPrompt2').onclick=()=>{$('#menuP').classList.remove('hide');pasoP(2);};
+$('#bPaso1').onclick=()=>pasoP(1);$('#bPaso2').onclick=()=>pasoP(2);
 $('#bCerrarP').onclick=()=>$('#menuP').classList.add('hide');
 $('#menuP').onclick=e=>{ if(e.target.id==='menuP')$('#menuP').classList.add('hide'); };
 $('#bCopiarP').onclick=()=>{
