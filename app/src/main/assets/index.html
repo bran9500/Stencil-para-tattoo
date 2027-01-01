@@ -1177,8 +1177,11 @@ S.estilos=null; S.estIncl=null;
 function estilosPorDefecto(N){ // 0 = más clara
   return Array.from({length:N},(_,k)=>k===N-1?'fina':k===N-2?'intermitente':'puntos');
 }
+function estilosCroquis(N){return Array.from({length:N},(_,k)=>k>=N-2?'intermitente':'puntos');}
 function asegurarEst(){
-  if(!S.estilos||S.estilos.length!==S.N){S.estilos=estilosPorDefecto(S.N);S.estGros=Array(S.N).fill(2);S.estIncl=Array.from({length:S.N},(_,k)=>!(k===0&&S.N>2));}
+  if(!S.estilos||S.estilos.length!==S.N){
+    if(S.sombras==='croquis'){S.estilos=estilosCroquis(S.N);S.estGros=Array(S.N).fill(2);S.estIncl=Array(S.N).fill(true);}
+    else{S.estilos=estilosPorDefecto(S.N);S.estGros=Array(S.N).fill(2);S.estIncl=Array.from({length:S.N},(_,k)=>!(k===0&&S.N>2));}}
 }
 function dibujarEstCapas(){
   asegurarEst();
@@ -1920,8 +1923,8 @@ $('#bGemRell').onclick=()=>{ponerRellGem(!S.gemRelleno);ocupado(pintar);};
 // Sombras como en un stencil de realismo: trazos cortos y separados sobre los bordes de cada zona de tono
 $('#bGuia').onclick=()=>{if(!S.W){aviso('Primero abre el diseño',2500);return;}
   asegurarEst();
-  // claras = puntos · medias y oscuras = intermitente · la más clara apagada
-  for(let k=0;k<S.N;k++){S.estIncl[k]=!(k===0&&S.N>2);S.estilos[k]=k>=S.N-2?'intermitente':'puntos';}
+  // un croquis por cada capa (las que tengas: 3, 4, 5…): claras = puntos · las dos más oscuras = intermitente
+  S.estilos=estilosCroquis(S.N);S.estIncl=Array(S.N).fill(true);
   if(S.sinBloques===false)ponerSinBloques(true,true);
   S.croq=S.croq||4; S.sombras='croquis'; try{localStorage.setItem('sombras3','croquis');}catch(_){}
   $$('#segSombras button').forEach(b=>b.classList.toggle('on',b.dataset.v==='croquis'));
