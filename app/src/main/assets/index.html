@@ -339,7 +339,7 @@ body.inmersivo #bPantalla{opacity:.55}
       </div>
       <div class="fila" id="filaGuia" style="display:none">
         <label>Detalle del croquis</label>
-        <input type="range" id="rGuia" min="1" max="10" value="4"><span class="v" id="vGuia">4</span>
+        <input type="range" id="rGuia" min="1" max="10" value="5"><span class="v" id="vGuia">5</span>
       </div>
       <div class="fila" id="filaGemRell" style="display:none">
         <button id="bGemRell" style="flex:1">Rellenos Gemini: no</button>
@@ -1300,13 +1300,14 @@ function calcLineasExacto(){
 // como delinea un tatuador las sombras en un stencil de realismo (una línea limpia por zona, sin ruido).
 // S.croq: 1 = muy simple (pocas líneas) · 10 = más detalle
 function calcLineasCroquis(){
-  const MAX=1200,k=Math.min(1,MAX/Math.max(S.W,S.H));
+  const MAX=1600,k=Math.min(1,MAX/Math.max(S.W,S.H));
   const w=Math.max(2,Math.round(S.W*k)),h=Math.max(2,Math.round(S.H*k)),n=w*h;
   const cap=new Uint8Array(n);
   for(let y=0;y<h;y++){const sy=Math.min(S.H-1,Math.floor((y+.5)/k));
     for(let x=0;x<w;x++){const sx=Math.min(S.W-1,Math.floor((x+.5)/k));cap[y*w+x]=S.capa[sy*S.W+sx];}}
-  const q=Math.max(1,Math.min(10,S.croq||4)), diag=Math.hypot(w,h);
-  const amin=Math.round(n*(.0016/q)), r=Math.max(1,Math.round(diag*(.0065-.0005*q))), minLen=diag*(.035-.003*q), eps=diag*.0012;
+  const q=Math.max(1,Math.min(10,S.croq||5)), diag=Math.hypot(w,h);
+  // sigue la forma real de cada capa (como en Ver capas): solo quita motas y alisa un poco el borde
+  const amin=Math.round(n*(.0008/q)), r=Math.max(1,Math.round(diag*.0009*(11-q)/6)), minLen=diag*(.022-.0017*q), eps=diag*.0006;
   const W2=w+2,H2=h+2,lin=[];
   for(let c=0;c<S.N;c++){
     const m=new Uint8Array(n);for(let i=0;i<n;i++)m[i]=cap[i]!==255&&cap[i]>=c?1:0;
@@ -1928,7 +1929,7 @@ $('#bGuia').onclick=()=>{if(!S.W){aviso('Primero abre el diseño',2500);return;}
   if(S.sinBloques===false)ponerSinBloques(true,true);
   // sin Gemini se apagan las 'líneas del dibujo' automáticas (dan esos patrones claros sin sentido); con Gemini, sus líneas mandan
   if(!S.gem&&S.conLineas){S.conLineas=false;$('#cLineas').checked=false;}
-  S.croq=S.croq||4; S.sombras='croquis'; try{localStorage.setItem('sombras3','croquis');}catch(_){}
+  S.croq=S.croq||5; S.sombras='croquis'; try{localStorage.setItem('sombras3','croquis');}catch(_){}
   $$('#segSombras button').forEach(b=>b.classList.toggle('on',b.dataset.v==='croquis'));
   if(S.gem){S.ayuda=90;$('#rAyuda').value=90;$('#vAyuda').textContent='90%';try{localStorage.setItem('ayuda',90);}catch(_){}}
   S.lineas=null;S.fusion=null;$('#filaGuia').style.display='flex';$('#rGuia').value=S.croq;
