@@ -335,11 +335,11 @@ body.inmersivo #bPantalla{opacity:.55}
         <input type="range" id="rAyuda" min="0" max="100" value="40"><span class="v" id="vAyuda">40%</span>
       </div>
       <div class="fila">
-        <button id="bGuia" style="flex:1">🖊 Sombras tipo guía (trazos cortos)</button>
+        <button id="bGuia" style="flex:1">🖊 Croquis de sombras (bordes de las capas)</button>
       </div>
       <div class="fila" id="filaGuia" style="display:none">
-        <label>Cantidad de trazos</label>
-        <input type="range" id="rGuia" min="20" max="160" value="70"><span class="v" id="vGuia">media</span>
+        <label>Detalle del croquis</label>
+        <input type="range" id="rGuia" min="1" max="10" value="4"><span class="v" id="vGuia">4</span>
       </div>
       <div class="fila" id="filaGemRell" style="display:none">
         <button id="bGemRell" style="flex:1">Rellenos Gemini: no</button>
@@ -397,7 +397,7 @@ body.inmersivo #bPantalla{opacity:.55}
       <div class="fila">
         <label>Sombras</label>
         <div class="seg" id="segSombras">
-          <button data-v="exacto" class="on">Capas</button>
+          <button data-v="exacto" class="on">Capas</button><button data-v="croquis">Croquis</button>
           <button data-v="detalle">Detalle</button>
           <button data-v="suaves">Suaves</button>
           <button data-v="clasicas">Clásicas</button>
@@ -1257,7 +1257,7 @@ function lienzoTrazos(){
   x.putImageData(im,0,0); c.tinta=S.tinta; S.trazosCv=c; return c;
 }
 // 2) Sombras: contorno de cada zona (esa capa o más oscura), quitando lo más delgado que "Zona mínima".
-function calcLineas(){ if(S.sombras==='exacto'){calcLineasExacto();return;} if(S.sombras==='detalle'){calcLineasDetalle();return;} if(S.sombras!=='clasicas'){calcLineasSuaves();return;} calcLineasClasicas(); }
+function calcLineas(){ if(S.sombras==='croquis'){calcLineasCroquis();return;} if(S.sombras==='exacto'){calcLineasExacto();return;} if(S.sombras==='detalle'){calcLineasDetalle();return;} if(S.sombras!=='clasicas'){calcLineasSuaves();return;} calcLineasClasicas(); }
 // quita manchitas sueltas (y huequitos) más pequeñas que amin píxeles
 function quitarIslas(m,w,h,amin){
   const n=w*h,vis=new Uint8Array(n),cola=new Int32Array(n);
@@ -1289,6 +1289,35 @@ function calcLineasExacto(){
     for(const pl of isolineas(F,W2,H2,127.5)){ if(largo(pl)<minLen)continue;
       let q=simplificarPl(pl,.35); q=suavizarPl(q);
       pls.push(q.map(([x,y])=>[(x-.5)/k,(y-.5)/k]));}
+    lin.push(pls);
+  }
+  S.lineas=lin;
+}
+// Croquis: el borde de las MISMAS zonas de Ver capas, pero solo las formas grandes y muy alisadas,
+// como delinea un tatuador las sombras en un stencil de realismo (una línea limpia por zona, sin ruido).
+// S.croq: 1 = muy simple (pocas líneas) · 10 = más detalle
+function calcLineasCroquis(){
+  const MAX=1200,k=Math.min(1,MAX/Math.max(S.W,S.H));
+  const w=Math.max(2,Math.round(S.W*k)),h=Math.max(2,Math.round(S.H*k)),n=w*h;
+  const cap=new Uint8Array(n);
+  for(let y=0;y<h;y++){const sy=Math.min(S.H-1,Math.floor((y+.5)/k));
+    for(let x=0;x<w;x++){const sx=Math.min(S.W-1,Math.floor((x+.5)/k));cap[y*w+x]=S.capa[sy*S.W+sx];}}
+  const q=Math.max(1,Math.min(10,S.croq||4)), diag=Math.hypot(w,h);
+  const amin=Math.round(n*(.0016/q)), r=Math.max(1,Math.round(diag*(.0065-.0005*q))), minLen=diag*(.035-.003*q), eps=diag*.0012;
+  const W2=w+2,H2=h+2,lin=[];
+  for(let c=0;c<S.N;c++){
+    const m=new Uint8Array(n);for(let i=0;i<n;i++)m[i]=cap[i]!==255&&cap[i]>=c?1:0;
+    quitarIslas(m,w,h,amin);
+    const f=new Float32Array(n);for(let i=0;i<n;i++)f[i]=m[i]?0:255;
+    const fs=desenfocarF(f,w,h,r);
+    const F=new Float32Array(W2*H2).fill(255);
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++)F[(y+1)*W2+x+1]=fs[y*w+x];
+    const pls=[];
+    for(const pl of isolineas(F,W2,H2,127.5)){ if(largo(pl)<minLen)continue;
+      const cerr=pl.length>2&&Math.hypot(pl[0][0]-pl[pl.length-1][0],pl[0][1]-pl[pl.length-1][1])<1e-6;
+      if(cerr&&areaPl(pl)<amin*1.5)continue;
+      let qq=simplificarPl(pl,eps); qq=suavizarPl(suavizarPl(qq));
+      pls.push(qq.map(([x,y])=>[(x-.5)/k,(y-.5)/k]));}
     lin.push(pls);
   }
   S.lineas=lin;
@@ -1624,7 +1653,7 @@ function pintarEstencil(){
 }
 let tEst=0;
 function reEst(trazos){clearTimeout(tEst);tEst=setTimeout(()=>{S.lineas=null;if(trazos)S.trazos=null;ocupado(pintar);},150);}
-S.sombras='exacto';try{const so=localStorage.getItem('sombras3');if(['exacto','clasicas','suaves','detalle'].includes(so))S.sombras=so;}catch(_){}
+S.sombras='exacto';try{const so=localStorage.getItem('sombras3');if(['exacto','croquis','clasicas','suaves','detalle'].includes(so))S.sombras=so;}catch(_){}
 $$('#segSombras button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.sombras));
 seg('#segSombras',v=>{S.sombras=v;try{localStorage.setItem('sombras3',v);}catch(_){}S.lineas=null;S.fusion=null;ocupado(pintar);
   aviso(v==='exacto'?'Capas: el borde exacto de cada capa, como en Ver capas':v==='detalle'?'Detalle: sombras por contraste (lo que es más oscuro que su alrededor)':v==='suaves'?'Sombras suaves: cortes por tono con curvas limpias':'Sombras clásicas (como antes)',2600);});
@@ -1891,13 +1920,16 @@ $('#bGemRell').onclick=()=>{ponerRellGem(!S.gemRelleno);ocupado(pintar);};
 // Sombras como en un stencil de realismo: trazos cortos y separados sobre los bordes de cada zona de tono
 $('#bGuia').onclick=()=>{if(!S.W){aviso('Primero abre el diseño',2500);return;}
   asegurarEst();
-  for(let k=0;k<S.N;k++){S.estilos[k]='guia';S.estIncl[k]=!(k===0&&S.N>2);}
+  // claras = puntos · medias y oscuras = intermitente · la más clara apagada
+  for(let k=0;k<S.N;k++){S.estIncl[k]=!(k===0&&S.N>2);S.estilos[k]=k>=S.N-2?'intermitente':'puntos';}
   if(S.sinBloques===false)ponerSinBloques(true,true);
-  if(S.gem){S.ayuda=75;$('#rAyuda').value=75;$('#vAyuda').textContent='75%';S.fusion=null;try{localStorage.setItem('ayuda',75);}catch(_){}}
-  S.guiaLargo=S.guiaLargo||70;$('#filaGuia').style.display='flex';
+  S.croq=S.croq||4; S.sombras='croquis'; try{localStorage.setItem('sombras3','croquis');}catch(_){}
+  $$('#segSombras button').forEach(b=>b.classList.toggle('on',b.dataset.v==='croquis'));
+  if(S.gem){S.ayuda=90;$('#rAyuda').value=90;$('#vAyuda').textContent='90%';try{localStorage.setItem('ayuda',90);}catch(_){}}
+  S.lineas=null;S.fusion=null;$('#filaGuia').style.display='flex';$('#rGuia').value=S.croq;
   dibujarEstCapas();ocupado(pintar);
-  aviso(S.gem?'Listo: líneas de Gemini + sombras de la app en trazos cortos. Si ves demasiados, baja "Cantidad de trazos"':'Listo: sombras en trazos cortos. Si ves demasiados, baja "Cantidad de trazos"',4500);};
-$('#rGuia').oninput=e=>{S.guiaLargo=+e.target.value;$('#vGuia').textContent=S.guiaLargo<45?'pocos':S.guiaLargo<95?'media':'muchos';clearTimeout(tEst);tEst=setTimeout(()=>ocupado(pintar),120);};
+  aviso(S.gem?'Croquis de sombras: el borde de cada zona de Ver capas, alisado, sobre las líneas de Gemini. Usa "Detalle" para más o menos líneas':'Croquis de sombras: el borde de cada zona de Ver capas, alisado. Usa "Detalle" para más o menos líneas',5000);};
+$('#rGuia').oninput=e=>{S.croq=+e.target.value;$('#vGuia').textContent=S.croq;clearTimeout(tEst);tEst=setTimeout(()=>{if(S.sombras==='croquis'){S.lineas=null;S.fusion=null;}ocupado(pintar);},250);};
 function ponerSinBloques(on,silencio){S.sinBloques=on;try{localStorage.setItem('sinBloques',on?'1':'0');}catch(_){}
   $('#bSinBloques').textContent='Sin bloques · solo líneas: '+(on?'sí':'no');$('#bSinBloques').classList.toggle('on',on);
   if(on&&S.gemRelleno)ponerRellGem(false);
