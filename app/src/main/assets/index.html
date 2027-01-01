@@ -651,7 +651,7 @@ body.inmersivo #bPantalla{opacity:.55}
 <div id="menuP" class="hide">
   <div class="hoja">
     <div class="ht">Prompt para Gemini</div>
-    <div class="seg" id="segModoP" style="margin:0"><button data-v="completo" class="on">✅ Stencil completo (solo Gemini)</button><button data-v="lineas">Solo líneas (la app pone sombras)</button></div>
+    <div class="seg" id="segModoP" style="margin:0;flex-wrap:wrap"><button data-v="completo" class="on">✅ Stencil completo (solo Gemini)</button><button data-v="zonas">🔴 Zonas de 4 tonos (línea roja)</button><button data-v="lineas">Solo líneas (la app pone sombras)</button></div>
     <div class="nota" style="margin:0" id="notaModoP">Gemini hace el stencil entero: contornos con línea fina, bordes de sombra con línea entrecortada y degradados con puntos. La app no le agrega nada: solo lo calzas sobre tu diseño.</div>
     <div class="nota" style="margin:0">1) Copia el prompt. 2) Abre Gemini, adjunta tu imagen original en la mejor calidad y pega el prompt. 3) Guarda la imagen que te dé y aquí toca "Importar líneas". Si Gemini cambia algo (un ojo, un dedo), pídele: "Only fix the eye: trace it exactly like the original, don't change anything else".</div>
     <input id="txtDescP" placeholder="Opcional: ¿qué hay en la imagen? (ej. mujer con dos máscaras de teatro)" style="background:var(--bg);color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit;font-size:13px">
@@ -1749,13 +1749,29 @@ SHADOW ZONES (dashes and dots, never filled):
 - SOFT (dots): cheeks, temples, forehead, neck, chest, smoke and the soft gradients on skin and light surfaces.
 
 Output only the finished stencil. `+PROMPT_FINAL;
+const PROMPT_REGLAS_Z=`Trace this exact image into a clean tattoo STENCIL. This is a TRACING job, NOT a redraw: trace on top of the original like tracing paper, same canvas size, framing, scale, tilt and perspective, so it overlays the original perfectly. Do not add, remove, invent or reinterpret anything. Exact facial features and expression.
+
+STYLE: thin uniform RED lines on a clean white background. No shading, no black masses, no halftones, no gray, no skin or photo texture.
+
+INCLUDE: full silhouette outline; exact features and expression; important wrinkles and folds of face and neck; ears, earrings, accessories; hands with clear anatomy; clothing with essential folds; main objects complete; useful inner details, simplified if they create noise.
+EXCLUDE: background, blur, atmosphere, stains, noise, micro-textures, irrelevant detail.
+
+SHADOW ZONES (especially on faces): divide the shading into 4 tones: solid black, dark tones, light tones and highlight. Draw ONLY the border of each zone (never fill, never label):
+- solid black zone border: long dashes
+- dark tones border: short dashes
+- light tones border: dotted line
+- highlights: leave empty
+Use the same red for everything.`;
+const PROMPT_GEMINI_Z=PROMPT_REGLAS_Z+`
+
+Output only the finished stencil. `+PROMPT_FINAL;
 let MODO_P='completo'; try{MODO_P=localStorage.getItem('modoPrompt')||'completo';}catch(_){}
-const reglasP=()=>MODO_P==='completo'?PROMPT_REGLAS_C:PROMPT_REGLAS;
-const generalP=()=>MODO_P==='completo'?PROMPT_GEMINI_C:PROMPT_GEMINI;
-const esGeneral=t=>t===PROMPT_GEMINI||t===PROMPT_GEMINI_C;
+const reglasP=()=>MODO_P==='completo'?PROMPT_REGLAS_C:MODO_P==='zonas'?PROMPT_REGLAS_Z:PROMPT_REGLAS;
+const generalP=()=>MODO_P==='completo'?PROMPT_GEMINI_C:MODO_P==='zonas'?PROMPT_GEMINI_Z:PROMPT_GEMINI;
+const esGeneral=t=>t===PROMPT_GEMINI||t===PROMPT_GEMINI_C||t===PROMPT_GEMINI_Z;
 let PROMPT_ACTUAL=generalP();
 function marcarModoP(){$$('#segModoP button').forEach(b=>b.classList.toggle('on',b.dataset.v===MODO_P));
-  $('#notaModoP').textContent=MODO_P==='completo'?'Gemini hace el stencil entero: contornos con línea fina, bordes de sombra con línea entrecortada y degradados con puntos. La app no le agrega nada: solo lo calzas sobre tu diseño.':'Gemini solo hace las líneas y la app le completa las sombras con sus puntos y líneas (la forma de antes).';}
+  $('#notaModoP').textContent=MODO_P==='completo'?'Gemini hace el stencil entero: contornos con línea fina, bordes de sombra con línea entrecortada y degradados con puntos. La app no le agrega nada: solo lo calzas sobre tu diseño.':MODO_P==='zonas'?'Calco en línea roja fina, ideal para fotos de referencia: contornos y el borde de 4 zonas de tono (negro sólido, oscuros, claros y luces). La app no le agrega nada.':'Gemini solo hace las líneas y la app le completa las sombras con sus puntos y líneas (la forma de antes).';}
 setTimeout(()=>{marcarModoP();seg('#segModoP',v=>{MODO_P=v;try{localStorage.setItem('modoPrompt',v);}catch(_){}marcarModoP();PROMPT_ACTUAL=generalP();$('#txtPrompt').value=PROMPT_ACTUAL;if(S.W&&listoProv('gemini'))personalizarPrompt();});},0);
 $('#bPrompt').onclick=()=>{$('#txtPrompt').value=PROMPT_ACTUAL;$('#menuP').classList.remove('hide');
   if(esGeneral(PROMPT_ACTUAL)&&S.W&&listoProv('gemini'))personalizarPrompt();};
@@ -1798,7 +1814,7 @@ function personalizarPrompt(){
       ir(modelos,i+1);});
   };
   const terminar=(t,err)=>{if(fin)return;fin=true;clearInterval(reloj);b.disabled=false;b.textContent='✨ Personalizar otra vez';
-    PROMPT_ACTUAL=t?reglasP()+'\n\n'+t+'\n\n'+(MODO_P==='completo'?'Output only the finished stencil. ':'')+PROMPT_FINAL:generalP();$('#txtPrompt').value=PROMPT_ACTUAL;
+    PROMPT_ACTUAL=t?reglasP()+'\n\n'+t+'\n\n'+(MODO_P!=='lineas'?'Output only the finished stencil. ':'')+PROMPT_FINAL:generalP();$('#txtPrompt').value=PROMPT_ACTUAL;
     aviso(t?'Prompt personalizado listo en '+Math.round((Date.now()-t0)/1000)+' s: cópialo y pégalo en Gemini con tu imagen':err,3500);};
   let rapido='';try{rapido=localStorage.getItem('modeloPrompt')||'';}catch(_){}
   const lista=()=>{const al=((IA.alternosDe||{}).gemini||[]);const m=modeloDe('gemini');
@@ -1842,9 +1858,9 @@ function importarGemini(img){
   $('#filaFuente').style.display='flex';$('#bAlinear').style.display='';$('#bDeformar').style.display='';
   $$('#segFuente button').forEach(b=>b.classList.toggle('on',b.dataset.v==='gemini'));
   if(!S.conLineas){S.conLineas=true;$('#cLineas').checked=true;}
-  if(MODO_P==='completo'){S.ayuda=0;$('#rAyuda').value=0;$('#vAyuda').textContent='0%';S.gemGros=GEM_ORIG;$('#rGemGros').value=GEM_ORIG;$('#vGemGros').textContent=GEM_ORIG+' orig';S.gemCache=null;}
+  if(MODO_P!=='lineas'){S.ayuda=0;$('#rAyuda').value=0;$('#vAyuda').textContent='0%';S.gemGros=GEM_ORIG;$('#rGemGros').value=GEM_ORIG;$('#vGemGros').textContent=GEM_ORIG+' orig';S.gemCache=null;}
   elegirHerr('alinear');
-  aviso(MODO_P==='completo'?'Stencil completo de Gemini: la app no le agrega sombras. Ajusta con los dedos hasta que calce y toca Listo':'Ajusta con los dedos hasta que calce y toca Listo',4500);
+  aviso(MODO_P!=='lineas'?'Stencil completo de Gemini: la app no le agrega sombras. Ajusta con los dedos hasta que calce y toca Listo':'Ajusta con los dedos hasta que calce y toca Listo',4500);
 }
 $('#rGemGros').oninput=e=>{const v=+e.target.value;S.gemGros=v;$('#vGemGros').textContent=v+(v===GEM_ORIG?' orig':'');S.gemCache=null;
   clearTimeout(tEst);tEst=setTimeout(()=>ocupado(pintar),150);};
