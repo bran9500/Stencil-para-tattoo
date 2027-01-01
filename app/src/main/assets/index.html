@@ -334,6 +334,13 @@ body.inmersivo #bPantalla{opacity:.55}
         <label>Ayuda de la app</label>
         <input type="range" id="rAyuda" min="0" max="100" value="40"><span class="v" id="vAyuda">40%</span>
       </div>
+      <div class="fila">
+        <button id="bGuia" style="flex:1">🖊 Sombras tipo guía (trazos cortos)</button>
+      </div>
+      <div class="fila" id="filaGuia" style="display:none">
+        <label>Cantidad de trazos</label>
+        <input type="range" id="rGuia" min="20" max="160" value="70"><span class="v" id="vGuia">media</span>
+      </div>
       <div class="fila" id="filaGemRell" style="display:none">
         <button id="bGemRell" style="flex:1">Rellenos Gemini: no</button>
       </div>
@@ -1182,7 +1189,7 @@ function dibujarEstCapas(){
       <svg class="mu" viewBox="0 0 46 14"><line x1="3" y1="7" x2="43" y2="7" stroke="${colorCapa(k)}" stroke-width="${S.estilos[k]==='relleno'?8:S.estilos[k]==='fina'?1.5:3}" opacity="${S.estilos[k]==='fina'?.75:1}" stroke-linecap="round" stroke-dasharray="${dashSvg(S.estilos[k])}"/></svg>
       <span class="nm">${k+1} · ${nom[k]}</span>
       <span class="gr"><button data-d="-1">−</button><b>${S.estGros[k]}</b><button data-d="1">+</button></span>
-      <select><option value="fina">Línea fina</option><option value="puntos">Puntos</option><option value="intermitente">Intermitente</option><option value="continua">Continua</option><option value="relleno">Relleno</option></select>`;
+      <select><option value="fina">Línea fina</option><option value="puntos">Puntos</option><option value="intermitente">Intermitente</option><option value="guia">Guía (trazos cortos)</option><option value="continua">Continua</option><option value="relleno">Relleno</option></select>`;
     const cb=f.querySelector('input'),sel=f.querySelector('select');sel.value=S.estilos[k];
     cb.onchange=()=>{S.estIncl[k]=cb.checked;pintar();};
     f.querySelectorAll('.gr button').forEach(b=>b.onclick=()=>{S.estGros[k]=Math.max(1,Math.min(8,S.estGros[k]+(+b.dataset.d)));dibujarEstCapas();resaltarCapa(k);});
@@ -1191,7 +1198,7 @@ function dibujarEstCapas(){
   }
   llenarDestino();
 }
-function dashSvg(e){return e==='puntos'?'0.1 6':e==='intermitente'?'7 5':'none';}
+function dashSvg(e){return e==='puntos'?'0.1 6':e==='intermitente'?'7 5':e==='guia'?'3 8':'none';}
 function colorCapa(k){ if(S.tinta==='colores')return COLORES[k%6]; const c=TINTA[S.tinta]; return `rgb(${c[0]},${c[1]},${c[2]})`; }
 
 // 1) Líneas del dibujo: bordes finos (tipo Canny) a resolución completa.
@@ -1505,7 +1512,8 @@ function trazar(ctx,o={}){
     const fl=!o.termica&&S.flash&&S.flash.k===c&&performance.now()<S.flash.hasta;
     estiloTrazo(ctx,e,Math.max(minT,base*S.estGros[c]*.6)*(fl?1.3:1),fl?'#ff2d55':col(c),o.termica);
     ctx.beginPath();
-    for(const pl of LS[c]){ctx.moveTo(pl[0][0],pl[0][1]);for(let i=1;i<pl.length;i++)ctx.lineTo(pl[i][0],pl[i][1]);}
+    const minG=e==='guia'?Math.max(S.W,S.H)/(S.guiaLargo||70):0; // en modo guía se saltan los trazos muy cortos (ruido)
+    for(const pl0 of LS[c]){if(minG&&largo(pl0)<minG)continue;const pl=e==='guia'?suavizarPl(pl0):pl0;ctx.moveTo(pl[0][0],pl[0][1]);for(let i=1;i<pl.length;i++)ctx.lineTo(pl[i][0],pl[i][1]);}
     ctx.stroke();
   }
 
@@ -1552,6 +1560,7 @@ function resaltarCapa(k){
 function estiloTrazo(ctx,e,w,color,termica){
   ctx.strokeStyle=color; ctx.globalAlpha=e==='fina'&&!termica?.75:1;
   ctx.lineWidth=e==='puntos'?w*1.5:e==='fina'?Math.max(.8,w*.8):w;
+  if(e==='guia'){ctx.lineWidth=w*.9;ctx.setLineDash([w*2.6,w*6.5]);return;}
   ctx.setLineDash(e==='puntos'?[0.01,w*3.6]:e==='intermitente'?[w*4,w*3]:[]);
 }
 // lienzo transparente con lo automático + lo editado a mano
@@ -1879,6 +1888,16 @@ $('#rGemGros').oninput=e=>{const v=+e.target.value;S.gemGros=v;$('#vGemGros').te
 function ponerRellGem(on){if(on&&S.sinBloques){ponerSinBloques(false,true);aviso('Quité "Sin bloques" para dejar los rellenos de Gemini',2800);}S.gemRelleno=on;$('#bGemRell').textContent='Rellenos Gemini: '+(on?'sí':'no');$('#bGemRell').classList.toggle('on',on);
   limpiarGemCvs();}
 $('#bGemRell').onclick=()=>{ponerRellGem(!S.gemRelleno);ocupado(pintar);};
+// Sombras como en un stencil de realismo: trazos cortos y separados sobre los bordes de cada zona de tono
+$('#bGuia').onclick=()=>{if(!S.W){aviso('Primero abre el diseño',2500);return;}
+  asegurarEst();
+  for(let k=0;k<S.N;k++){S.estilos[k]='guia';S.estIncl[k]=!(k===0&&S.N>2);}
+  if(S.sinBloques===false)ponerSinBloques(true,true);
+  if(S.gem){S.ayuda=75;$('#rAyuda').value=75;$('#vAyuda').textContent='75%';S.fusion=null;try{localStorage.setItem('ayuda',75);}catch(_){}}
+  S.guiaLargo=S.guiaLargo||70;$('#filaGuia').style.display='flex';
+  dibujarEstCapas();ocupado(pintar);
+  aviso(S.gem?'Listo: líneas de Gemini + sombras de la app en trazos cortos. Si ves demasiados, baja "Cantidad de trazos"':'Listo: sombras en trazos cortos. Si ves demasiados, baja "Cantidad de trazos"',4500);};
+$('#rGuia').oninput=e=>{S.guiaLargo=+e.target.value;$('#vGuia').textContent=S.guiaLargo<45?'pocos':S.guiaLargo<95?'media':'muchos';clearTimeout(tEst);tEst=setTimeout(()=>ocupado(pintar),120);};
 function ponerSinBloques(on,silencio){S.sinBloques=on;try{localStorage.setItem('sinBloques',on?'1':'0');}catch(_){}
   $('#bSinBloques').textContent='Sin bloques · solo líneas: '+(on?'sí':'no');$('#bSinBloques').classList.toggle('on',on);
   if(on&&S.gemRelleno)ponerRellGem(false);
